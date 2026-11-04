@@ -1,7 +1,8 @@
 """Forensic extras for WatermarkCheck.
 
 Adds token-level explanation, mixed-authorship localisation, robustness
-sweeps, a small evaluation harness and tamper-evident evidence reports.
+sweeps, an evaluation harness (with ROC/AUC), a quality-vs-strength trade-off,
+wrong-key and false-positive tests, and HMAC-signed evidence reports.
 Works on top of watermark_engine.WatermarkEngine without changing it.
 """
 
@@ -9,15 +10,17 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import hmac
 import html
 import json
 import math
+import random
 from typing import Any, Callable
 
 import numpy as np
 import torch
 
-REPORT_VERSION = 1
+REPORT_VERSION = 2
 
 
 # --------------------------------------------------------------------------
@@ -101,11 +104,18 @@ def analyse(engine, text: str, window: int = 40, threshold: float = 4.0) -> dict
         "scored": n,
         "green": int(flags.sum()) if n else 0,
         "overall_z": z_score(flags.sum(), n, gamma) if n else 0.0,
+        "cum_z": [],
         "window": 0,
         "window_ends": [],
         "window_z": [],
         "spans": [],
     }
+    if n:
+        counts = np.arange(1, n + 1)
+        out["cum_z"] = (
+            (np.cumsum(flags) - gamma * counts)
+            / np.sqrt(counts * gamma * (1 - gamma))
+        ).tolist()
     if n < 5:
         return out
 
@@ -139,7 +149,12 @@ def analyse(engine, text: str, window: int = 40, threshold: float = 4.0) -> dict
 # --------------------------------------------------------------------------
 # Robustness sweep
 # --------------------------------------------------------------------------
-SWEEP_ATTACKS = ["Random word deletion", "Truncate from the end", "Insert extra words"]
+SWEEP_ATTACKS = [
+    "Random word deletion",
+    "Truncate from the end",
+    "Insert extra words",
+    "Synonym replacement",
+]
 
 
 def robustness_sweep(engine, text: str, percents: list[int]) -> list[dict[str, Any]]:
@@ -186,6 +201,7 @@ def evaluate(
     fpr = float(np.mean([z >= thr for z in plain_z])) if plain_z else float("nan")
     return {
         "threshold": thr,
+        "roc": roc_curve(wm_z, plain_z),
         "wm_z": wm_z,
         "plain_z": plain_z,
         "tpr": tpr,
@@ -196,19 +212,173 @@ def evaluate(
 
 
 # --------------------------------------------------------------------------
-# Tamper-evident evidence report
+# ROC curve
 # --------------------------------------------------------------------------
+def roc_curve(pos: list[float], neg: list[float]) -> dict[str, Any]:
+    """ROC points and AUC for 'z-score >= t' as the decision rule."""
+    p = np.asarray([v for v in pos if not math.isnan(v)], dtype=float)
+    q = np.asarray([v for v in neg if not math.isnan(v)], dtype=float)
+    if len(p) == 0 or len(q) == 0:
+        return {"fpr": [], "tpr": [], "auc": float("nan")}
+    thresholds = np.concatenate([[np.inf], np.unique(np.concatenate([p, q]))[::-1]])
+    tpr = [float((p >= t).mean()) for t in thresholds]
+    fpr = [float((q >= t).mean()) for t in thresholds]
+    # AUC = P(random watermarked z > random ordinary z), ties count half.
+    auc = float(((p[:, None] > q[None, :]).mean()) + 0.5 * (p[:, None] == q[None, :]).mean())
+    return {"fpr": fpr, "tpr": tpr, "auc": auc}
+
+
+# --------------------------------------------------------------------------
+# Quality vs detectability trade-off
+# --------------------------------------------------------------------------
+def tradeoff(
+    engine,
+    prompts: list[str],
+    deltas: list[float],
+    samples_per_prompt: int,
+    max_tokens: int,
+    temperature: float,
+    progress: Callable[[float], None] | None = None,
+) -> list[dict[str, Any]]:
+    """Vary the watermark strength (delta) and measure z-score and perplexity."""
+    settings: list[tuple[str, float | None]] = [("Ordinary", None)]
+    settings += [(f"delta={d:g}", float(d)) for d in deltas]
+    total = len(settings) * len(prompts) * samples_per_prompt
+    thr = float(getattr(engine.detector, "z_threshold", 3.0))
+    rows, done = [], 0
+
+    for label, delta in settings:
+        zs: list[float] = []
+        ppls: list[float] = []
+        for prompt in prompts:
+            for _ in range(samples_per_prompt):
+                text = engine.generate(
+                    prompt, max_tokens, temperature,
+                    watermarked=delta is not None, bias=delta,
+                )
+                zs.append(engine.detect(prompt + " " + text)["z_score"])
+                ppl = engine.perplexity(prompt, text)
+                ppls.append(ppl if math.isfinite(ppl) else float("nan"))
+                done += 1
+                if progress:
+                    progress(done / total)
+        rows.append(
+            {
+                "Setting": label,
+                "Mean z-score": float(np.nanmean(zs)),
+                "Detected": float(np.mean([z >= thr for z in zs])),
+                "Mean perplexity": float(np.nanmean(ppls)) if not np.all(np.isnan(ppls)) else float("nan"),
+                "Samples": len(zs),
+            }
+        )
+    return rows
+
+
+# --------------------------------------------------------------------------
+# Wrong-key test
+# --------------------------------------------------------------------------
+def key_test(engine, text: str, n_wrong: int = 8, seed: int = 2024) -> list[dict[str, Any]]:
+    """Score the same text with the real key and several random wrong keys."""
+    real_key = int(engine.watermark_config.hashing_key)
+    rng = random.Random(seed)
+    wrong: list[int] = []
+    while len(wrong) < n_wrong:
+        k = rng.randrange(10**6, 10**9)
+        if k != real_key and k not in wrong:
+            wrong.append(k)
+
+    rows = []
+    r = engine.detect(text)
+    rows.append({"Key": "Correct key", "z_score": r["z_score"],
+                 "green_fraction": r["green_fraction"], "detected": r["detected"]})
+    for i, k in enumerate(wrong, 1):
+        r = engine.detect(text, key=k)
+        rows.append({"Key": f"Wrong key {i}", "z_score": r["z_score"],
+                     "green_fraction": r["green_fraction"], "detected": r["detected"]})
+    return rows
+
+
+# --------------------------------------------------------------------------
+# False-positive stress test on human-style text
+# --------------------------------------------------------------------------
+HUMAN_STRESS = {
+    "Very short sentence": "The meeting is at five tomorrow.",
+    "Repetitive text": " ".join(["The sea is blue and the sky is blue."] * 8),
+    "Simple English": (
+        "I like my school. My teacher is kind. We read a book every day. "
+        "After class I play with my friends. We run and we laugh. "
+        "Then I go home and eat dinner with my family."
+    ),
+    "Formal / technical": (
+        "A relational database stores data in tables made of rows and columns. "
+        "Each table has a primary key that uniquely identifies a row, and "
+        "foreign keys link rows in different tables. Queries are written in "
+        "SQL and the optimiser chooses an execution plan based on indexes "
+        "and table statistics."
+    ),
+    "Source code": (
+        "def total(items):\n    result = 0\n    for item in items:\n"
+        "        result += item.price * item.quantity\n    return result\n\n"
+        "def average(items):\n    return total(items) / len(items)"
+    ),
+    "Numbered list": (
+        "1. Wash the rice twice. 2. Add two cups of water. 3. Boil for ten "
+        "minutes. 4. Turn off the heat. 5. Let it rest for five minutes. "
+        "6. Fluff with a fork and serve."
+    ),
+}
+
+
+def fairness_test(engine, texts: dict[str, str]) -> list[dict[str, Any]]:
+    rows = []
+    for name, text in texts.items():
+        try:
+            r = engine.detect(text)
+            rows.append({"Text type": name, "Tokens scored": r["tokens_scored"],
+                         "z_score": r["z_score"], "Flagged as watermarked": r["detected"],
+                         "Note": ""})
+        except Exception as exc:
+            rows.append({"Text type": name, "Tokens scored": 0, "z_score": float("nan"),
+                         "Flagged as watermarked": False, "Note": f"could not score: {exc}"})
+    return rows
+
+
+# --------------------------------------------------------------------------
+# Evidence report: SHA-256 integrity hash + optional HMAC signature
+# --------------------------------------------------------------------------
+def _canonical(body: dict[str, Any]) -> str:
+    return json.dumps(body, sort_keys=True, separators=(",", ":"))
+
+
 def _digest(body: dict[str, Any]) -> str:
-    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return hashlib.sha256(_canonical(body).encode("utf-8")).hexdigest()
 
 
-def build_report(engine, text: str, result: dict[str, Any], label: str = "") -> dict[str, Any]:
+def _sign(body: dict[str, Any], signing_key: str) -> str:
+    return hmac.new(
+        signing_key.encode("utf-8"), _canonical(body).encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+
+def build_report(
+    engine,
+    text: str,
+    result: dict[str, Any],
+    label: str = "",
+    signing_key: str | None = None,
+) -> dict[str, Any]:
+    """Build a report. With `signing_key` it also carries an HMAC-SHA256 signature.
+
+    The plain SHA-256 only detects accidental changes (anyone can edit the
+    report and recompute it). The HMAC needs the secret, so it cannot be
+    recomputed by someone who does not hold the key.
+    """
     cfg = engine.watermark_config
     body = {
         "report_version": REPORT_VERSION,
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "label": label,
+        "signed": bool(signing_key),
         "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "text_characters": len(text),
         "model": getattr(engine.model.config, "_name_or_path", "unknown"),
@@ -216,8 +386,8 @@ def build_report(engine, text: str, result: dict[str, Any], label: str = "") -> 
             "scheme": str(cfg.seeding_scheme),
             "greenlist_ratio": float(cfg.greenlist_ratio),
             "bias": float(cfg.bias),
-            # The secret key itself is never exported, only a short fingerprint.
-            "key_fingerprint": hashlib.sha256(str(cfg.hashing_key).encode()).hexdigest()[:12],
+            # The watermark key is never exported, not even as a hash: a
+            # short numeric key could be recovered from its fingerprint.
         },
         "result": {
             "detected": result["detected"],
@@ -230,13 +400,52 @@ def build_report(engine, text: str, result: dict[str, Any], label: str = "") -> 
         "note": "A result applies to this watermark configuration only; "
                 "it does not identify who wrote the text.",
     }
-    return {**body, "report_sha256": _digest(body)}
+    report = {**body, "report_sha256": _digest(body)}
+    if signing_key:
+        report["signature_hmac_sha256"] = _sign(body, signing_key)
+    return report
 
 
-def verify_report(report: dict[str, Any], text: str | None = None) -> dict[str, bool | None]:
-    body = {k: v for k, v in report.items() if k != "report_sha256"}
-    report_ok = _digest(body) == report.get("report_sha256")
+def verify_report(
+    report: dict[str, Any],
+    text: str | None = None,
+    signing_key: str | None = None,
+) -> dict[str, Any]:
+    """Check hash, signature and (optionally) the text.
+
+    signature is one of: 'valid', 'invalid', 'missing' (report says it is
+    signed but has no signature), 'not_signed', 'key_not_given'.
+    """
+    body = {
+        k: v for k, v in report.items()
+        if k not in ("report_sha256", "signature_hmac_sha256")
+    }
+    report_ok = hmac.compare_digest(_digest(body), str(report.get("report_sha256", "")))
+
+    sig = report.get("signature_hmac_sha256")
+    if body.get("signed") and not sig:
+        signature = "missing"
+    elif not body.get("signed") and not sig:
+        signature = "not_signed"
+    elif not signing_key:
+        signature = "key_not_given"
+    else:
+        signature = "valid" if hmac.compare_digest(_sign(body, signing_key), str(sig)) else "invalid"
+
     text_ok = None
     if text is not None:
         text_ok = hashlib.sha256(text.encode("utf-8")).hexdigest() == report.get("text_sha256")
-    return {"report_intact": report_ok, "text_matches": text_ok}
+    return {"report_intact": report_ok, "signature": signature, "text_matches": text_ok}
+
+
+def forge_report(report: dict[str, Any]) -> dict[str, Any]:
+    """Demo attacker: rewrite the verdict, then recompute the SHA-256.
+
+    The original signature is kept (the attacker does not know the key).
+    """
+    forged = json.loads(json.dumps(report))
+    forged["result"]["detected"] = not forged["result"]["detected"]
+    forged["result"]["z_score"] = 0.0 if forged["result"]["detected"] is False else 9.99
+    body = {k: v for k, v in forged.items() if k not in ("report_sha256", "signature_hmac_sha256")}
+    forged["report_sha256"] = _digest(body)
+    return forged

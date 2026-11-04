@@ -12,6 +12,191 @@ st.set_page_config(
 )
 
 st.markdown(
+    """
+    <style>
+    :root {
+        --ink: #edf4f3;
+        --muted: #afbfbe;
+        --accent: #49c6b2;
+        --paper: #0d141a;
+        --surface: #17222b;
+        --sidebar: #111b22;
+        --input: #101920;
+        --line: #30414b;
+    }
+
+    html, body, [data-testid="stAppViewContainer"], .stApp,
+    [data-testid="stMain"], [data-testid="stMainBlockContainer"] {
+        background: var(--paper) !important;
+        color: var(--ink) !important;
+    }
+
+    [data-testid="stHeader"] {
+        background: var(--paper) !important;
+    }
+
+    .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3,
+    .stApp [data-testid="stMarkdownContainer"],
+    .stApp [data-testid="stCaptionContainer"],
+    .stApp [data-testid="stWidgetLabel"] {
+        color: var(--ink) !important;
+    }
+
+    .stApp [data-testid="stCaptionContainer"] p {
+        color: var(--muted) !important;
+    }
+
+    .block-container {
+        max-width: 1180px;
+        padding-top: 4rem;
+        padding-bottom: 3rem;
+    }
+
+    h1, h2, h3 {
+        color: var(--ink);
+        letter-spacing: -0.025em;
+    }
+
+    .project-kicker {
+        color: var(--accent);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        margin-bottom: 0.45rem;
+        display: block;
+        line-height: 1.5;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: var(--surface) !important;
+        border-color: var(--line) !important;
+        border-radius: 12px;
+    }
+
+    div.stButton > button {
+        background: #202d36 !important;
+        color: var(--ink) !important;
+        border: 1px solid var(--line) !important;
+        border-radius: 8px;
+    }
+
+    div.stButton > button[kind="primary"] {
+        background: var(--accent) !important;
+        border: 1px solid var(--accent) !important;
+        color: #06211d !important;
+        border-radius: 8px;
+        min-height: 2.7rem;
+        font-weight: 700;
+    }
+
+    div.stButton > button[kind="primary"]:hover {
+        background: #70dbc9 !important;
+        border-color: #70dbc9 !important;
+    }
+
+    button[data-baseweb="tab"] {
+        color: var(--muted) !important;
+    }
+
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: var(--accent) !important;
+        border-bottom-color: var(--accent);
+    }
+
+    textarea, input, [data-baseweb="input"] input,
+    [data-baseweb="textarea"] textarea {
+        background: var(--input) !important;
+        color: var(--ink) !important;
+        -webkit-text-fill-color: var(--ink) !important;
+        border-color: var(--line) !important;
+        caret-color: var(--accent) !important;
+    }
+
+    textarea::placeholder, input::placeholder {
+        color: #92a4a3 !important;
+        -webkit-text-fill-color: #92a4a3 !important;
+        opacity: 1 !important;
+    }
+
+    [data-baseweb="select"] > div {
+        background: var(--input) !important;
+        color: var(--ink) !important;
+        border-color: var(--line) !important;
+    }
+
+    [data-baseweb="select"] *,
+    [role="option"],
+    [role="listbox"] {
+        color: var(--ink) !important;
+    }
+
+    div[data-baseweb="popover"],
+    div[data-baseweb="menu"],
+    ul[role="listbox"],
+    [role="listbox"] {
+        background: var(--surface) !important;
+        border-color: var(--line) !important;
+    }
+
+    [role="option"] {
+        background: var(--surface) !important;
+    }
+
+    [role="option"]:hover,
+    [role="option"][aria-selected="true"] {
+        background: #263943 !important;
+    }
+
+    [data-testid="stSlider"] [role="slider"] {
+        background: var(--accent) !important;
+        border-color: var(--accent) !important;
+    }
+
+    [data-testid="stMetric"] {
+        background: var(--surface) !important;
+        border: 1px solid var(--line);
+        padding: 0.8rem 0.9rem;
+        border-radius: 10px;
+    }
+
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"] {
+        color: var(--ink) !important;
+    }
+
+    section[data-testid="stSidebar"] {
+        background: var(--sidebar) !important;
+    }
+
+    section[data-testid="stSidebar"] * {
+        color: var(--ink) !important;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+        color: var(--muted) !important;
+    }
+
+    div[data-testid="stAlert"] {
+        background: var(--surface) !important;
+        color: var(--ink) !important;
+        border: 1px solid var(--line) !important;
+    }
+
+    div[data-testid="stAlert"] * {
+        color: var(--ink) !important;
+    }
+
+    [data-testid="stTooltipContent"] {
+        background: var(--surface) !important;
+        color: var(--ink) !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
     '<div class="project-kicker">Mini Project</div>',
     unsafe_allow_html=True,
 )
@@ -169,6 +354,7 @@ with tab_robust:
             "Random word deletion",
             "Truncate from the end",
             "Insert extra words",
+            "Synonym replacement",
             "Reorder sentences",
             "Lowercase and remove punctuation",
         ],
@@ -179,11 +365,10 @@ with tab_robust:
         "Reorder sentences",
         "Lowercase and remove punctuation",
     ):
-        amount_label = (
-            "Words to insert (%)"
-            if edit_type == "Insert extra words"
-            else "Text to remove (%)"
-        )
+        amount_label = {
+            "Insert extra words": "Words to insert (%)",
+            "Synonym replacement": "Words to replace (%)",
+        }.get(edit_type, "Text to remove (%)")
         edit_percent = st.slider(
             amount_label,
             5,
