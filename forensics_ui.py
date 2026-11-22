@@ -26,8 +26,6 @@ DEFAULT_PROMPTS = (
 
 
 def render(engine) -> None:
-    st.divider()
-    st.header("Forensics lab")
     st.caption(
         "Tools that go beyond a yes/no verdict: see which tokens carry the "
         "signal, find where in a document it sits, stress-test it, measure "

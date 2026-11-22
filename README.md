@@ -1,28 +1,34 @@
 # WatermarkCheck
 
-A Streamlit app that generates text with a statistical watermark (GPT-2, green-list method via Hugging Face Transformers), detects it, and provides forensic tools to examine and stress-test the signal.
+A Streamlit app that generates text with a statistical watermark (GPT-2, green-list method via Hugging Face Transformers), detects it, shows exactly which tokens carry the signal, and provides forensic tools to stress-test it.
 
 ## How the watermark works
 At each generation step the vocabulary is split pseudo-randomly into a "green" list (25%) and a "red" list, seeded by the previous token and a secret key. Green tokens get a logit bias of +2.0. The detector recounts green tokens and computes a z-score; a high z-score means the text is very unlikely to be unwatermarked.
 
 ## Features
-**Core**
-- Generate a watermarked and an ordinary sample side by side
-- Detect a watermark in any pasted text (z-score, p-value, green fraction)
-- Edit-attack demo (deletion, truncation, insertion, reordering, lowercase/no punctuation)
+**Generate**: matched watermarked/ordinary pair, auto-scored, with presets, one-tap example openings, download, and a green-token heatmap.
+**Detect**: verdict card with plain-language evidence level and z-score gauge; paste text or upload `.txt`/`.md`/`.pdf`/`.docx`; live length guidance; section-by-section breakdown that finds which parts of a long document are watermarked; token heatmap; downloadable print-ready HTML report; batch check (`---`-separated or CSV) with CSV export; session history.
+**Your own secret key**: sidebar → Secret key. Use a number or any phrase; text is only detected with the key it was made with.
+**Attack lab**: six edits (deletion, truncation, insertion, synonym replacement, reordering, lowercase/no punctuation) with a word-level diff, before/after verdicts, "signal kept" %, and a one-click run of every edit.
+**Forensics lab**: mixed-authorship localisation, robustness sweep, evaluation lab (TPR/FPR/ROC/AUC), quality-vs-strength trade-off, wrong-key and false-positive tests, signed evidence reports with an attacker demo.
+**Learn**: plain-English explanation, glossary, FAQ, responsible-use guidance, limitations.
 
-**Forensics lab (additions)**
-1. **Token heatmap** – colours every token green/red so the evidence behind the verdict is visible.
-2. **Mixed-authorship localisation** – rolling z-score finds which region of a document is watermarked (e.g. AI text pasted into human writing).
-3. **Robustness sweep** – z-score curves for three edits at 5–80% strength.
-4. **Evaluation lab** – measures true-positive and false-positive rates and z-score distributions on generated samples.
-5. **Evidence report** – exports a JSON report with SHA-256 hashes of the text and the report; uploaded reports can be verified later.
+## Project layout
+| File | Purpose |
+|---|---|
+| `app.py` | Page layout and tabs |
+| `theme.py` | CSS and HTML components (hero, verdict card, legend) |
+| `features.py` | UI logic: evidence levels, batch, attack-all, diff (no Streamlit import) |
+| `forensics_ui.py` / `extras.py` | Forensics lab UI and analysis |
+| `watermark_engine.py` / `paraphrase.py` | Model, generation, detection, edits |
+| `.streamlit/config.toml` | Dark teal theme |
 
 ## Run
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
+Optional: `WATERMARK_KEY=123456` (env var) sets your own secret key.
 
 ## Limitations
 - Detection applies to this watermark configuration only; it does not identify an author.
@@ -30,4 +36,4 @@ streamlit run app.py
 - Token colouring uses a private Transformers method (`_get_greenlist_ids`), so pin the Transformers version if you ship this.
 
 ## Team
-Bisista Shrestha · Dharshan G Nayak · Ayush KC · B Shivani
+Dharshan G Nayak · Bisista Shrestha · Ayush KC · B Shivani

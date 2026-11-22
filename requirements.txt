@@ -1,5 +1,10 @@
-streamlit>=1.36
+streamlit>=1.40
 torch>=2.1
-transformers>=4.40
+transformers>=4.46
 accelerate>=0.30
 sentencepiece
+numpy
+pandas
+nltk
+pypdf
+python-docx

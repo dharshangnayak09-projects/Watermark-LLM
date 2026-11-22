@@ -1,466 +1,438 @@
 from __future__ import annotations
 
+import datetime as dt
+
+import pandas as pd
 import streamlit as st
 
-from watermark_engine import WatermarkEngine
+import extras
+import features
 import forensics_ui
+import theme
+from watermark_engine import WatermarkEngine
 
 st.set_page_config(
     page_title="WatermarkCheck",
-    page_icon="W",
+    page_icon="💧",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+theme.inject()
 
-st.markdown(
-    """
-    <style>
-    :root {
-        --ink: #edf4f3;
-        --muted: #afbfbe;
-        --accent: #49c6b2;
-        --paper: #0d141a;
-        --surface: #17222b;
-        --sidebar: #111b22;
-        --input: #101920;
-        --line: #30414b;
-    }
-
-    html, body, [data-testid="stAppViewContainer"], .stApp,
-    [data-testid="stMain"], [data-testid="stMainBlockContainer"] {
-        background: var(--paper) !important;
-        color: var(--ink) !important;
-    }
-
-    [data-testid="stHeader"] {
-        background: var(--paper) !important;
-    }
-
-    .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3,
-    .stApp [data-testid="stMarkdownContainer"],
-    .stApp [data-testid="stCaptionContainer"],
-    .stApp [data-testid="stWidgetLabel"] {
-        color: var(--ink) !important;
-    }
-
-    .stApp [data-testid="stCaptionContainer"] p {
-        color: var(--muted) !important;
-    }
-
-    .block-container {
-        max-width: 1180px;
-        padding-top: 4rem;
-        padding-bottom: 3rem;
-    }
-
-    h1, h2, h3 {
-        color: var(--ink);
-        letter-spacing: -0.025em;
-    }
-
-    .project-kicker {
-        color: var(--accent);
-        font-size: 0.76rem;
-        font-weight: 700;
-        letter-spacing: 0.13em;
-        text-transform: uppercase;
-        margin-bottom: 0.45rem;
-        display: block;
-        line-height: 1.5;
-    }
-
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        background: var(--surface) !important;
-        border-color: var(--line) !important;
-        border-radius: 12px;
-    }
-
-    div.stButton > button {
-        background: #202d36 !important;
-        color: var(--ink) !important;
-        border: 1px solid var(--line) !important;
-        border-radius: 8px;
-    }
-
-    div.stButton > button[kind="primary"] {
-        background: var(--accent) !important;
-        border: 1px solid var(--accent) !important;
-        color: #06211d !important;
-        border-radius: 8px;
-        min-height: 2.7rem;
-        font-weight: 700;
-    }
-
-    div.stButton > button[kind="primary"]:hover {
-        background: #70dbc9 !important;
-        border-color: #70dbc9 !important;
-    }
-
-    button[data-baseweb="tab"] {
-        color: var(--muted) !important;
-    }
-
-    button[data-baseweb="tab"][aria-selected="true"] {
-        color: var(--accent) !important;
-        border-bottom-color: var(--accent);
-    }
-
-    textarea, input, [data-baseweb="input"] input,
-    [data-baseweb="textarea"] textarea {
-        background: var(--input) !important;
-        color: var(--ink) !important;
-        -webkit-text-fill-color: var(--ink) !important;
-        border-color: var(--line) !important;
-        caret-color: var(--accent) !important;
-    }
-
-    textarea::placeholder, input::placeholder {
-        color: #92a4a3 !important;
-        -webkit-text-fill-color: #92a4a3 !important;
-        opacity: 1 !important;
-    }
-
-    [data-baseweb="select"] > div {
-        background: var(--input) !important;
-        color: var(--ink) !important;
-        border-color: var(--line) !important;
-    }
-
-    [data-baseweb="select"] *,
-    [role="option"],
-    [role="listbox"] {
-        color: var(--ink) !important;
-    }
-
-    div[data-baseweb="popover"],
-    div[data-baseweb="menu"],
-    ul[role="listbox"],
-    [role="listbox"] {
-        background: var(--surface) !important;
-        border-color: var(--line) !important;
-    }
-
-    [role="option"] {
-        background: var(--surface) !important;
-    }
-
-    [role="option"]:hover,
-    [role="option"][aria-selected="true"] {
-        background: #263943 !important;
-    }
-
-    [data-testid="stSlider"] [role="slider"] {
-        background: var(--accent) !important;
-        border-color: var(--accent) !important;
-    }
-
-    [data-testid="stMetric"] {
-        background: var(--surface) !important;
-        border: 1px solid var(--line);
-        padding: 0.8rem 0.9rem;
-        border-radius: 10px;
-    }
-
-    [data-testid="stMetricLabel"],
-    [data-testid="stMetricValue"] {
-        color: var(--ink) !important;
-    }
-
-    section[data-testid="stSidebar"] {
-        background: var(--sidebar) !important;
-    }
-
-    section[data-testid="stSidebar"] * {
-        color: var(--ink) !important;
-    }
-
-    section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-        color: var(--muted) !important;
-    }
-
-    div[data-testid="stAlert"] {
-        background: var(--surface) !important;
-        color: var(--ink) !important;
-        border: 1px solid var(--line) !important;
-    }
-
-    div[data-testid="stAlert"] * {
-        color: var(--ink) !important;
-    }
-
-    [data-testid="stTooltipContent"] {
-        background: var(--surface) !important;
-        color: var(--ink) !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-st.markdown(
-    '<div class="project-kicker">Mini Project</div>',
-    unsafe_allow_html=True,
-)
-st.title("WatermarkCheck")
+PRESETS = {"Quick": (40, 0.7), "Balanced": (60, 0.8), "Detailed": (100, 0.9), "Custom": None}
+st.session_state.setdefault("history", [])
+st.session_state.setdefault("prompt_input", next(iter(features.EXAMPLES.values())))
 
 
-@st.cache_resource(show_spinner="Loading GPT-2 and detector…")
+@st.cache_resource(show_spinner="Loading GPT-2 and detector… (first run downloads ~500 MB)")
 def load_engine() -> WatermarkEngine:
     return WatermarkEngine.load()
 
 
+@st.cache_resource(show_spinner=False)
+def engine_for_key(key: int) -> WatermarkEngine:
+    return load_engine().with_key(key)
+
+
+def _set(key: str, value: str) -> None:
+    st.session_state[key] = value
+
+
+def _clear_history() -> None:
+    st.session_state["history"] = []
+
+
+def log(source: str, text: str, result: dict) -> None:
+    hist = st.session_state["history"]
+    hist.append({
+        "Time": dt.datetime.now().strftime("%H:%M:%S"),
+        "Source": source,
+        "Words": len(text.split()),
+        "Tokens scored": result["tokens_scored"],
+        "Z-score": round(result["z_score"], 2),
+        "Verdict": "Watermark detected" if result["detected"] else "Not detected",
+        "Preview": " ".join(text.split())[:60],
+    })
+    del hist[:-200]
+
+
+def heatmap(text: str) -> None:
+    pieces, mask = extras.token_green_mask(engine, text)
+    theme.legend()
+    st.markdown(extras.heatmap_html(pieces, mask), unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------------ sidebar
 with st.sidebar:
-    st.subheader("WatermarkCheck")
-    st.write("**Model:** GPT-2")
-    st.write("**Method:** Statistical text watermark")
+    theme.brand()
     st.divider()
-    st.subheader("Generation settings")
-    max_tokens = st.slider("Continuation length", 30, 100, 50, 10)
-    temperature = st.slider("Variation", 0.2, 1.2, 0.8, 0.1)
+    st.markdown("**Generation settings**")
+    preset = st.radio(
+        "Preset", list(PRESETS), index=1, horizontal=True, label_visibility="collapsed",
+        help="Quick = short and focused · Balanced = default · Detailed = longer and more varied.",
+    )
+    if preset == "Custom":
+        max_tokens = st.slider("Continuation length (tokens)", 30, 100, 60, 10)
+        temperature = st.slider("Variation", 0.2, 1.2, 0.8, 0.1,
+                                help="Higher = more creative and less predictable.")
+    else:
+        max_tokens, temperature = PRESETS[preset]
+        st.caption(f"{max_tokens} tokens · variation {temperature}")
+
+with st.sidebar:
+    with st.expander("🔑 Secret key (optional)"):
+        key_raw = st.text_input("Your own watermark key", type="password",
+                                help="A number or any phrase. Text is only detected with the key it was generated with.")
+        st.caption("Leave empty to use the demo key. Change it before generating: older samples will no longer match.")
+user_key = features.key_from_text(key_raw)
 
 try:
-    engine = load_engine()
-    st.sidebar.success(f"Model ready · {engine.device.upper()}")
+    engine = engine_for_key(user_key) if user_key else load_engine()
 except Exception as exc:
-    st.error(
-        "The model did not load. Check the installation and internet "
-        "connection, then restart the app."
-    )
+    st.error("The model did not load. Check your installation and internet connection, then restart.")
     st.exception(exc)
     st.stop()
 
+THR = float(getattr(engine.detector, "z_threshold", 3.0))
+GAMMA = float(engine.watermark_config.greenlist_ratio)
 
-tab_generate, tab_detect, tab_robust = st.tabs(
-    ["Generate samples", "Check text", "Try a text edit"]
+with st.sidebar:
+    st.divider()
+    st.success(f"Model ready · {engine.device.upper()}" + (" · custom key" if user_key else ""))
+    hist = st.session_state["history"]
+    c1, c2 = st.columns(2)
+    c1.metric("Checks run", len(hist))
+    c2.metric("Flagged", sum(h["Verdict"] == "Watermark detected" for h in hist))
+    st.caption(f"Detection threshold z ≥ {THR:.1f} · green list {GAMMA:.0%} · bias +{engine.watermark_config.bias:g}")
+
+# --------------------------------------------------------------------- hero
+theme.hero(
+    "Mini project",
+    "WatermarkCheck",
+    "Generate text with an invisible statistical watermark, detect it, see exactly "
+    "which words carry it, and test how well it survives editing.",
+    chips=["GPT-2", "Green-list watermark", "z-score detection", "Runs on your machine"],
+)
+with st.expander("New here? 30-second tour", expanded="wm_text" not in st.session_state):
+    theme.cards([
+        ("Generate", "Create a watermarked and an ordinary continuation side by side."),
+        ("Detect", "Paste or upload any text and get a verdict with plain-language evidence."),
+        ("Attack", "Edit, paraphrase or trim the text and watch the signal fade."),
+        ("Prove", "Export a tamper-evident evidence report from the Forensics lab."),
+    ])
+
+tab_gen, tab_det, tab_atk, tab_for, tab_learn = st.tabs(
+    ["✨ Generate", "🔎 Detect", "🧪 Attack lab", "🔬 Forensics lab", "📚 Learn"]
 )
 
+# ----------------------------------------------------------------- generate
+with tab_gen:
+    st.markdown("### Generate a matched pair")
+    st.caption("The same opening, written once with the watermark and once without. Both are scored automatically.")
 
-with tab_generate:
-    st.subheader("Generate a pair of samples")
-
-    prompt = st.text_area(
-        "Text opening",
-        "Ocean pollution harms marine life because",
-        height=90,
-        help=(
-            "A sentence opening usually works better than an instruction. "
-            "For example: ‘Coral reefs are important because’."
-        ),
+    st.text_area(
+        "Start of the text", key="prompt_input", height=90,
+        help="A sentence opening works better than an instruction, e.g. ‘Coral reefs are important because’.",
     )
+    st.caption("Try an example opening:")
+    cols = st.columns(len(features.EXAMPLES))
+    for col, (name, text) in zip(cols, features.EXAMPLES.items()):
+        col.button(name, key=f"ex_{name}", on_click=_set, args=("prompt_input", text))
 
     if st.button("Generate watermarked and ordinary samples", type="primary"):
-        try:
-            with st.spinner("Generating both samples…"):
-                watermarked_text = engine.generate(
-                    prompt, max_tokens, temperature, watermarked=True
+        opening = st.session_state["prompt_input"].strip()
+        if not opening:
+            st.warning("Type an opening first, or tap one of the examples above.")
+        else:
+            try:
+                with st.spinner("Generating both samples…"):
+                    wm = engine.generate(opening, max_tokens, temperature, watermarked=True)
+                    plain = engine.generate(opening, max_tokens, temperature, watermarked=False)
+                    res_wm = engine.detect(opening + " " + wm)
+                    res_plain = engine.detect(opening + " " + plain)
+                log("Generated: watermarked", opening + " " + wm, res_wm)
+                log("Generated: ordinary", opening + " " + plain, res_plain)
+                st.session_state.update(
+                    wm_text=wm, plain_text=plain, prompt=opening,
+                    gen_results={"wm": res_wm, "plain": res_plain},
+                    generation_id=st.session_state.get("generation_id", 0) + 1,
                 )
-                ordinary_text = engine.generate(
-                    prompt, max_tokens, temperature, watermarked=False
-                )
-
-            st.session_state["wm_text"] = watermarked_text
-            st.session_state["plain_text"] = ordinary_text
-            st.session_state["prompt"] = prompt.strip()
-            st.session_state["generation_id"] = (
-                st.session_state.get("generation_id", 0) + 1
-            )
-        except Exception as exc:
-            st.error(f"Generation failed: {exc}")
+            except Exception as exc:
+                st.error(f"Generation failed: {exc}")
 
     if "wm_text" in st.session_state:
-        generation_id = st.session_state.get("generation_id", 0)
+        gid = st.session_state.get("generation_id", 0)
+        res = st.session_state["gen_results"]
         left, right = st.columns(2)
-
-        with left:
-            with st.container(border=True):
-                st.markdown("#### Watermarked sample")
-                st.text_area(
-                    "Generated continuation",
-                    st.session_state["wm_text"],
-                    height=190,
-                    key=f"show_wm_{generation_id}",
-                )
-                if st.button("Check this sample", key="detect_wm"):
-                    try:
-                        sample = (
-                            st.session_state["prompt"]
-                            + " "
-                            + st.session_state["wm_text"]
-                        )
-                        st.session_state["last_result"] = engine.detect(sample)
-                        st.session_state["last_label"] = "Watermarked sample"
-                    except Exception as exc:
-                        st.error(f"Could not check this sample: {exc}")
-
-        with right:
-            with st.container(border=True):
-                st.markdown("#### Ordinary sample")
-                st.text_area(
-                    "Generated continuation",
-                    st.session_state["plain_text"],
-                    height=190,
-                    key=f"show_plain_{generation_id}",
-                )
-                if st.button("Check this sample", key="detect_plain"):
-                    try:
-                        sample = (
-                            st.session_state["prompt"]
-                            + " "
-                            + st.session_state["plain_text"]
-                        )
-                        st.session_state["last_result"] = engine.detect(sample)
-                        st.session_state["last_label"] = "Ordinary sample"
-                    except Exception as exc:
-                        st.error(f"Could not check this sample: {exc}")
-
-
-with tab_detect:
-    st.subheader("Check a text sample")
-
-    detect_text = st.text_area(
-        "Text to check",
-        height=220,
-        key="detect_input",
-        placeholder="Paste text here…",
-    )
-
-    if st.button("Check for watermark", type="primary", key="run_detection"):
-        try:
-            st.session_state["last_result"] = engine.detect(detect_text)
-            st.session_state["last_label"] = "Text check"
-        except Exception as exc:
-            st.error(f"Could not check this text: {exc}")
-
-
-with tab_robust:
-    st.subheader("See how an edit affects detection")
-
-    generated_text = st.session_state.get("wm_text", "")
-    default_source = (
-        st.session_state.get("prompt", "") + " " + generated_text
-    ).strip()
-    generation_id = st.session_state.get("generation_id", 0)
-
-    source_text = st.text_area(
-        "Source text",
-        value=default_source,
-        height=160,
-        key=f"robust_input_{generation_id}",
-        placeholder="Generate a watermarked sample first, or paste text here.",
-    )
-
-    edit_type = st.selectbox(
-        "Edit to try",
-        [
-            "Random word deletion",
-            "Truncate from the end",
-            "Insert extra words",
-            "Synonym replacement",
-            "Reorder sentences",
-            "Lowercase and remove punctuation",
-        ],
-    )
-
-    edit_percent = 30
-    if edit_type not in (
-        "Reorder sentences",
-        "Lowercase and remove punctuation",
-    ):
-        amount_label = {
-            "Insert extra words": "Words to insert (%)",
-            "Synonym replacement": "Words to replace (%)",
-        }.get(edit_type, "Text to remove (%)")
-        edit_percent = st.slider(
-            amount_label,
-            5,
-            80,
-            30,
-            5,
-            key="edit_percent",
+        panels = (
+            (left, "Watermarked sample", "wm_text", "wm"),
+            (right, "Ordinary sample", "plain_text", "plain"),
         )
-
-    if st.button("Apply edit and compare", type="primary"):
-        try:
-            edited_text = engine.edit_text(source_text, edit_type, edit_percent)
-            st.session_state["edited_text"] = edited_text
-            st.session_state["edit_type"] = edit_type
-            st.session_state["edit_result_id"] = (
-                st.session_state.get("edit_result_id", 0) + 1
-            )
-            st.session_state["baseline_result"] = engine.detect(source_text)
-            st.session_state["edited_result"] = engine.detect(edited_text)
-        except Exception as exc:
-            st.error(f"The edit test failed: {exc}")
-
-    if "edited_text" in st.session_state:
-        edit_id = st.session_state.get("edit_result_id", 0)
-        st.markdown(
-            f"**Edited text · {st.session_state.get('edit_type', edit_type)}**"
-        )
-        st.text_area(
-            "Result of edit",
-            st.session_state["edited_text"],
-            height=140,
-            key=f"edited_display_{edit_id}",
-        )
-
-        original_col, edited_col = st.columns(2)
-        results = [
-            (original_col, "Original", "baseline_result"),
-            (edited_col, "Edited", "edited_result"),
-        ]
-
-        for col, title, result_key in results:
-            result = st.session_state[result_key]
+        for col, title, key, rkey in panels:
             with col:
                 with st.container(border=True):
-                    st.markdown(f"#### {title}")
-                    st.metric(
-                        "Watermark signal",
-                        "Detected" if result["detected"] else "Not detected",
-                    )
-                    st.write(
-                        f"Z-score: **{result['z_score']:.3f}**  ·  "
-                        f"P-value: **{result['p_value_display']}**  ·  "
-                        f"Tokens scored: **{result['tokens_scored']}**"
-                    )
+                    st.markdown(f"**{title}**")
+                    st.text_area("Generated continuation", st.session_state[key], height=160,
+                                 key=f"show_{rkey}_{gid}", label_visibility="collapsed")
+                    theme.verdict(res[rkey], THR, compact=True)
 
-
-def show_result(result: dict, label: str) -> None:
-    st.divider()
-    st.subheader(label)
-
-    cols = st.columns(4)
-    cols[0].metric(
-        "Watermark signal",
-        "Detected" if result["detected"] else "Not detected",
-    )
-    cols[1].metric("Z-score", f"{result['z_score']:.3f}")
-    cols[2].metric("P-value", result["p_value_display"])
-    cols[3].metric("Tokens scored", result["tokens_scored"])
-
-    if result["detected"]:
-        st.success(
-            "The text contains a detectable signal for this watermark setup."
-        )
-    else:
+        gap = res["wm"]["z_score"] - res["plain"]["z_score"]
         st.info(
-            "The detector did not find a strong signal for this watermark setup."
+            f"The watermarked sample scores **z = {res['wm']['z_score']:.2f}** against "
+            f"**{res['plain']['z_score']:.2f}** for the ordinary one, a gap of **{gap:.2f}**. "
+            "Run it a few times: single samples vary, and short ones are weaker evidence."
+        )
+        d1, d2 = st.columns([1, 3])
+        d1.download_button(
+            "Download both samples",
+            data=(f"OPENING:\n{st.session_state['prompt']}\n\nWATERMARKED:\n{st.session_state['wm_text']}"
+                  f"\n\nORDINARY:\n{st.session_state['plain_text']}\n"),
+            file_name="watermarkcheck_samples.txt", mime="text/plain",
+        )
+        with st.expander("See why: which words are green?"):
+            try:
+                heatmap(st.session_state["prompt"] + " " + st.session_state["wm_text"])
+            except Exception as exc:
+                st.warning(f"Could not draw the heatmap: {exc}")
+
+# ------------------------------------------------------------------- detect
+with tab_det:
+    sub_one, sub_batch, sub_hist = st.tabs(["Single text", "Batch check", "History"])
+
+    with sub_one:
+        st.markdown("### Check a text for the watermark")
+        mode = st.radio("Input", ["Paste text", "Upload a file"], horizontal=True,
+                        label_visibility="collapsed")
+        detect_text = ""
+        if mode == "Paste text":
+            st.text_area("Text to check", height=200, key="detect_input",
+                         placeholder="Paste text here… (40+ words gives a meaningful result)")
+            detect_text = st.session_state.get("detect_input", "")
+            q1, q2, _ = st.columns([1.3, 1.3, 3])
+            have_wm = "wm_text" in st.session_state
+            q1.button("Use my watermarked sample", disabled=not have_wm, on_click=_set,
+                      args=("detect_input", (st.session_state.get("prompt", "") + " "
+                                             + st.session_state.get("wm_text", "")).strip()))
+            q2.button("Use a human example", on_click=_set, args=("detect_input", features.HUMAN_EXAMPLE))
+        else:
+            up = st.file_uploader("Upload a .txt, .md, .pdf or .docx file",
+                                  type=["txt", "md", "pdf", "docx"], key="detect_file")
+            if up is not None:
+                try:
+                    detect_text = features.extract_text(up.name, up.getvalue())
+                except Exception as exc:
+                    st.error(f"Could not read {up.name}: {exc}")
+
+        if detect_text.strip():
+            st.caption(features.length_hint(len(detect_text.split()))[1])
+
+        if st.button("Analyse text", type="primary", key="run_detection"):
+            if not detect_text.strip():
+                st.warning("Add some text first.")
+            else:
+                try:
+                    with st.spinner("Scoring…"):
+                        r = engine.detect(detect_text)
+                        secs = features.scan_sections(engine, detect_text, THR) if len(detect_text.split()) >= 80 else []
+                        try:
+                            pieces, mask = extras.token_green_mask(engine, detect_text)
+                        except Exception:
+                            pieces, mask = None, None
+                        report = features.report_html(
+                            text=detect_text, result=r, threshold=THR, gamma=GAMMA, sections=secs,
+                            pieces=pieces, mask=mask, custom_key=bool(user_key),
+                            bias=float(engine.watermark_config.bias))
+                    log("Single check", detect_text, r)
+                    st.session_state["detect_out"] = {"text": detect_text, "result": r,
+                                                      "sections": secs, "report": report}
+                except Exception as exc:
+                    st.error(f"Could not check this text: {exc}")
+
+        out = st.session_state.get("detect_out")
+        if out:
+            theme.verdict(out["result"], THR, title="Result", gamma=GAMMA)
+            if out["sections"]:
+                summ = features.section_summary(out["sections"])
+                with st.expander("Section-by-section breakdown (find the watermarked parts)", expanded=True):
+                    s1, s2, s3 = st.columns(3)
+                    s1.metric("Sections", summ["sections"])
+                    s2.metric("Flagged", summ["flagged"])
+                    s3.metric("Share of words flagged", f"{summ['pct_words']:.0%}")
+                    theme.sections(out["sections"])
+            with st.expander("Token heatmap: the evidence behind the verdict"):
+                try:
+                    heatmap(out["text"])
+                except Exception as exc:
+                    st.warning(f"Could not draw the heatmap: {exc}")
+            st.download_button("Download readable report (HTML)", out["report"],
+                               "watermarkcheck_report.html", "text/html",
+                               help="Open it in a browser, then Print → Save as PDF to share.")
+            st.caption(
+                "Use this as one piece of evidence, never as proof against a person. It applies to this "
+                "watermark setup only and does not identify who wrote the text."
+            )
+
+    with sub_batch:
+        st.markdown("### Check many texts at once")
+        st.caption("Separate texts with a line containing only `---`, or upload a CSV with a `text` column (max 100).")
+        raw = st.text_area("Texts", height=180, key="batch_raw",
+                           placeholder="First text…\n---\nSecond text…\n---\nThird text…")
+        csv = st.file_uploader("Or upload a CSV", type="csv", key="batch_csv")
+        if st.button("Check all", type="primary", key="run_batch"):
+            texts = features.split_texts(raw)
+            if csv is not None:
+                try:
+                    df_in = pd.read_csv(csv)
+                    col = "text" if "text" in df_in.columns else df_in.columns[0]
+                    texts += df_in[col].dropna().astype(str).tolist()
+                except Exception as exc:
+                    st.error(f"Could not read the CSV: {exc}")
+            if not texts:
+                st.warning("Add at least one text.")
+            else:
+                bar = st.progress(0.0, text="Scoring…")
+                st.session_state["batch_rows"] = features.batch_detect(engine, texts, progress=bar.progress)
+                bar.empty()
+        rows = st.session_state.get("batch_rows")
+        if rows:
+            bdf = pd.DataFrame(rows)
+            flagged = int((bdf["Verdict"] == "Watermark detected").sum())
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Texts checked", len(bdf))
+            m2.metric("Watermark detected", flagged)
+            m3.metric("Not detected", len(bdf) - flagged)
+            st.dataframe(bdf, hide_index=True)
+            st.download_button("Download results (CSV)", bdf.to_csv(index=False),
+                               "watermark_batch_results.csv", "text/csv")
+
+    with sub_hist:
+        st.markdown("### Session history")
+        hist = st.session_state["history"]
+        if not hist:
+            st.info("Nothing yet. Every check you run in this session shows up here.")
+        else:
+            hdf = pd.DataFrame(hist[::-1])
+            st.dataframe(hdf, hide_index=True)
+            h1, h2, _ = st.columns([1, 1, 3])
+            h1.download_button("Download CSV", hdf.to_csv(index=False), "watermark_history.csv", "text/csv")
+            h2.button("Clear history", on_click=_clear_history)
+
+# --------------------------------------------------------------- attack lab
+with tab_atk:
+    st.markdown("### How much editing does it take to erase the watermark?")
+    st.caption("Apply an edit to a watermarked text and compare the verdicts before and after.")
+
+    gid = st.session_state.get("generation_id", 0)
+    default_source = (st.session_state.get("prompt", "") + " " + st.session_state.get("wm_text", "")).strip()
+    source_text = st.text_area("Source text", value=default_source, height=130, key=f"robust_input_{gid}",
+                               placeholder="Generate a watermarked sample first, or paste text here.")
+    e1, e2 = st.columns([2, 1])
+    edit_type = e1.selectbox("Edit to try", features.EDIT_TYPES)
+    edit_percent = 30
+    if edit_type in features.NO_STRENGTH:
+        e2.caption("This edit has no strength setting.")
+    else:
+        edit_percent = e2.slider(features.STRENGTH_LABEL.get(edit_type, "Text to remove (%)"),
+                                 5, 80, 30, 5, key="edit_percent")
+
+    b1, b2, _ = st.columns([1.2, 1.2, 3])
+    if b1.button("Apply edit and compare", type="primary"):
+        if len(source_text.split()) < 8:
+            st.warning("Use at least 8 words.")
+        else:
+            try:
+                edited = engine.edit_text(source_text, edit_type, edit_percent)
+                st.session_state["attack"] = {
+                    "source": source_text, "edited": edited, "edit": edit_type,
+                    "base": engine.detect(source_text), "after": engine.detect(edited),
+                }
+                log(f"Attack: {edit_type}", edited, st.session_state["attack"]["after"])
+            except Exception as exc:
+                st.error(f"The edit test failed: {exc}")
+    if b2.button("Try every edit at once"):
+        if len(source_text.split()) < 8:
+            st.warning("Use at least 8 words.")
+        else:
+            try:
+                with st.spinner("Running all six edits at 30%…"):
+                    st.session_state["attack_all"] = features.attack_all(engine, source_text, 30)
+            except Exception as exc:
+                st.error(f"The test failed: {exc}")
+
+    atk = st.session_state.get("attack")
+    if atk:
+        st.markdown(f"**What changed · {atk['edit']}**")
+        st.markdown(features.diff_html(atk["source"], atk["edited"]), unsafe_allow_html=True)
+        st.caption("Struck-through red = removed or replaced · teal = added.")
+        ca, cb = st.columns(2)
+        with ca:
+            theme.verdict(atk["base"], THR, title="Original", compact=True)
+        with cb:
+            theme.verdict(atk["after"], THR, title="After edit", compact=True)
+        kept = features.signal_kept(atk["base"]["z_score"], atk["after"]["z_score"])
+        if kept is not None:
+            if atk["after"]["detected"]:
+                st.success(f"The watermark survived this edit, keeping about {kept:.0%} of its original z-score.")
+            else:
+                st.warning(f"This edit pushed the signal below the threshold; about {kept:.0%} of the z-score remains.")
+
+    all_rows = st.session_state.get("attack_all")
+    if all_rows:
+        st.markdown("**Every edit at 30% strength**")
+        adf = pd.DataFrame(all_rows)
+        st.dataframe(adf, hide_index=True)
+        st.bar_chart(adf.set_index("Edit")["Z-score"])
+        st.caption("Taller bars = stronger surviving watermark. For full 5–80% curves use Forensics lab → Robustness sweep.")
+
+# ------------------------------------------------------------- forensics lab
+with tab_for:
+    st.markdown("### Forensics lab")
+    st.caption("Tools that go beyond a yes/no verdict: find which tokens carry the signal, locate it inside a "
+               "mixed document, stress-test it, measure error rates and export verifiable evidence.")
+    forensics_ui.render(engine)
+
+# ---------------------------------------------------------------- learn tab
+with tab_learn:
+    st.markdown("### How the watermark works")
+    theme.cards([
+        ("Split the vocabulary", "Before each word, the previous token and a secret key pseudo-randomly mark 25% of "
+                                 "all tokens as ‘green’."),
+        ("Nudge the model", "Green tokens get a small boost (+2.0 logit bias), so the text reads naturally but "
+                            "leans green."),
+        ("Count green tokens", "The detector recomputes the green list for every token and counts how many "
+                               "landed on it."),
+        ("Test the surplus", "Ordinary text is ~25% green. A z-score measures how unlikely a bigger share is by chance."),
+    ])
+    with st.expander("Glossary"):
+        st.markdown(
+            "- **Green list**: the secret 25% of tokens favoured at each step.\n"
+            "- **Z-score**: how many standard deviations the green count is above chance. Higher = stronger evidence.\n"
+            "- **P-value**: the chance of seeing this many green tokens in unwatermarked text.\n"
+            "- **Delta / bias**: how strongly green tokens are boosted. Bigger = easier to detect, less natural text.\n"
+            "- **True / false positive**: flagging watermarked text correctly / flagging human text wrongly.\n"
+            "- **Perplexity**: how surprised GPT-2 is by a text. Lower = more fluent."
+        )
+    with st.expander("Common questions"):
+        st.markdown(
+            "**Why is my short text ‘inconclusive’?** Evidence builds with length; under ~25 tokens there is too little to judge.\n\n"
+            "**Can I detect ChatGPT or other AI text?** No. This only finds text made with *this* key and setup.\n\n"
+            "**Why does paraphrasing hurt?** Replacing words changes the token pairs the green list depends on.\n\n"
+            "**Can a human be falsely flagged?** Rarely, but repetitive or very short text can look unusually green. "
+            "Test it in Forensics lab → Key & fairness tests."
+        )
+    with st.expander("Responsible use (please read)"):
+        st.markdown(
+            "- A detection is **evidence, not proof**. Never accuse someone based on this alone.\n"
+            "- A *not detected* result does not mean a human wrote it: edited or paraphrased text can lose the signal.\n"
+            "- Short, repetitive or code-like text can give misleading scores either way.\n"
+            "- Only text made with **your** key can be detected. Keep the key secret and never share it in reports."
+        )
+    with st.expander("Limitations"):
+        st.markdown(
+            "- Heavy paraphrasing can remove the signal; short texts give weak evidence.\n"
+            "- Detection proves a watermark setup, not authorship.\n"
+            "- The heatmap uses a private Transformers method, so pin your Transformers version when you ship."
         )
 
-    st.caption(
-        f"Green-token fraction: {result['green_fraction']:.1%} "
-        f"({result['green_tokens']} green tokens). A result applies to this "
-        "watermark configuration; it does not identify who wrote the text."
-    )
-
-
-if "last_result" in st.session_state:
-    show_result(
-        st.session_state["last_result"],
-        st.session_state.get("last_label", "Check result"),
-    )
-forensics_ui.render(engine)
 st.divider()
-st.caption(
-    "Bisista Shrestha · Dharshan G Nayak · Ayush KC · B Shivani"
-)
+st.caption("Dharshan G Nayak · Bisista Shrestha · Ayush KC · B Shivani")

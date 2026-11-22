@@ -73,6 +73,14 @@ class WatermarkEngine:
             seeding_scheme=cfg.seeding_scheme,
         )
 
+    def with_key(self, key: int) -> "WatermarkEngine":
+        """A new engine that shares this model but uses a different secret key."""
+        cfg = self._config_with(key=int(key))
+        detector = WatermarkDetector(
+            model_config=self.model.config, device=self.device, watermarking_config=cfg
+        )
+        return WatermarkEngine(self.tokenizer, self.model, detector, cfg, self.device)
+
     def detector_for_key(self, key: int | None = None):
         """Detector for the real key (None) or for any other key (cached)."""
         if key is None or int(key) == int(self.watermark_config.hashing_key):
