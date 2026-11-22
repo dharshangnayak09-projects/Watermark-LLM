@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -20,8 +21,17 @@ st.set_page_config(
 theme.inject()
 
 PRESETS = {"Quick": (40, 0.7), "Balanced": (60, 0.8), "Detailed": (100, 0.9), "Custom": None}
+PRESET_NOTES = ["40 tokens · short and focused", "60 tokens · the default", "100 tokens · longer, more varied",
+                "Choose length and variation"]
+ASSETS = Path(__file__).parent / "assets"
 st.session_state.setdefault("history", [])
 st.session_state.setdefault("prompt_input", next(iter(features.EXAMPLES.values())))
+
+
+for _k in ("prompt_input", "detect_input", "batch_raw", "edit_percent",
+           f"robust_input_{st.session_state.get('generation_id', 0)}"):
+    if _k in st.session_state:  # widgets on other steps would otherwise lose their value
+        st.session_state[_k] = st.session_state[_k]
 
 
 @st.cache_resource(show_spinner="Loading GPT-2 and detector… (first run downloads ~500 MB)")
@@ -36,6 +46,10 @@ def engine_for_key(key: int) -> WatermarkEngine:
 
 def _set(key: str, value: str) -> None:
     st.session_state[key] = value
+
+
+def _reset_session() -> None:
+    st.session_state.clear()
 
 
 def _clear_history() -> None:
@@ -63,24 +77,36 @@ def heatmap(text: str) -> None:
 
 
 # ------------------------------------------------------------------ sidebar
-with st.sidebar:
-    theme.brand()
-    st.divider()
-    st.markdown("**Generation settings**")
-    preset = st.radio(
-        "Preset", list(PRESETS), index=1, horizontal=True, label_visibility="collapsed",
-        help="Quick = short and focused · Balanced = default · Detailed = longer and more varied.",
-    )
-    if preset == "Custom":
-        max_tokens = st.slider("Continuation length (tokens)", 30, 100, 60, 10)
-        temperature = st.slider("Variation", 0.2, 1.2, 0.8, 0.1,
-                                help="Higher = more creative and less predictable.")
-    else:
-        max_tokens, temperature = PRESETS[preset]
-        st.caption(f"{max_tokens} tokens · variation {temperature}")
+def _asset(name: str) -> str | None:
+    """Find a brand file in assets/ or next to app.py."""
+    for folder in (ASSETS, Path(__file__).parent):
+        if (folder / name).is_file():
+            return str(folder / name)
+    return None
+
+
+_logo, _icon = _asset("logo.svg"), _asset("icon.svg")
+if _logo:
+    try:  # brand at the very top of the sidebar (icon only when the sidebar is collapsed)
+        st.logo(_logo, size="large", icon_image=_icon or _logo)
+    except Exception:  # older Streamlit: the app works without a logo
+        pass
 
 with st.sidebar:
-    with st.expander("🔑 Secret key (optional)"):
+    theme.sidebar_title("⚙️", "Generation")
+    with st.container(border=True, key="glass_side_gen"):
+        preset = st.radio(
+            "Preset", list(PRESETS), index=1, captions=PRESET_NOTES, label_visibility="collapsed",
+            help="Controls how long and how varied the generated text is. It does not affect detection.",
+        )
+        if preset == "Custom":
+            max_tokens = st.slider("Length (tokens)", 30, 100, 60, 10)
+            temperature = st.slider("Variation", 0.2, 1.2, 0.8, 0.1,
+                                    help="Higher = more creative and less predictable.")
+        else:
+            max_tokens, temperature = PRESETS[preset]
+    theme.sidebar_title("🔑", "Security")
+    with st.expander("Secret key (optional)"):
         key_raw = st.text_input("Your own watermark key", type="password",
                                 help="A number or any phrase. Text is only detected with the key it was generated with.")
         st.caption("Leave empty to use the demo key. Change it before generating: older samples will no longer match.")
@@ -96,40 +122,11 @@ except Exception as exc:
 THR = float(getattr(engine.detector, "z_threshold", 3.0))
 GAMMA = float(engine.watermark_config.greenlist_ratio)
 
-with st.sidebar:
-    st.divider()
-    st.success(f"Model ready · {engine.device.upper()}" + (" · custom key" if user_key else ""))
-    hist = st.session_state["history"]
-    c1, c2 = st.columns(2)
-    c1.metric("Checks run", len(hist))
-    c2.metric("Flagged", sum(h["Verdict"] == "Watermark detected" for h in hist))
-    st.caption(f"Detection threshold z ≥ {THR:.1f} · green list {GAMMA:.0%} · bias +{engine.watermark_config.bias:g}")
-
-# --------------------------------------------------------------------- hero
-theme.hero(
-    "Mini project",
-    "WatermarkCheck",
-    "Generate text with an invisible statistical watermark, detect it, see exactly "
-    "which words carry it, and test how well it survives editing.",
-    chips=["GPT-2", "Green-list watermark", "z-score detection", "Runs on your machine"],
-)
-with st.expander("New here? 30-second tour", expanded="wm_text" not in st.session_state):
-    theme.cards([
-        ("Generate", "Create a watermarked and an ordinary continuation side by side."),
-        ("Detect", "Paste or upload any text and get a verdict with plain-language evidence."),
-        ("Attack", "Edit, paraphrase or trim the text and watch the signal fade."),
-        ("Prove", "Export a tamper-evident evidence report from the Forensics lab."),
-    ])
-
-tab_gen, tab_det, tab_atk, tab_for, tab_learn = st.tabs(
-    ["✨ Generate", "🔎 Detect", "🧪 Attack lab", "🔬 Forensics lab", "📚 Learn"]
-)
+# -------------------------------------------------------------------- steps
 
 # ----------------------------------------------------------------- generate
-with tab_gen:
-    st.markdown("### Generate a matched pair")
-    st.caption("The same opening, written once with the watermark and once without. Both are scored automatically.")
-
+def page_generate() -> None:
+    theme.page_header("✨", "Generate a matched pair", "The same opening written twice: once with the watermark, once without. Both are scored automatically.", "WatermarkCheck · Workspace")
     st.text_area(
         "Start of the text", key="prompt_input", height=90,
         help="A sentence opening works better than an instruction, e.g. ‘Coral reefs are important because’.",
@@ -170,7 +167,7 @@ with tab_gen:
         )
         for col, title, key, rkey in panels:
             with col:
-                with st.container(border=True):
+                with st.container(border=True, key=f"glass_{rkey}"):
                     st.markdown(f"**{title}**")
                     st.text_area("Generated continuation", st.session_state[key], height=160,
                                  key=f"show_{rkey}_{gid}", label_visibility="collapsed")
@@ -196,7 +193,8 @@ with tab_gen:
                 st.warning(f"Could not draw the heatmap: {exc}")
 
 # ------------------------------------------------------------------- detect
-with tab_det:
+def page_detect() -> None:
+    theme.page_header("🔎", "Detect a watermark", "Paste, upload or batch-check text and see the evidence behind the verdict.", "WatermarkCheck · Workspace")
     sub_one, sub_batch, sub_hist = st.tabs(["Single text", "Batch check", "History"])
 
     with sub_one:
@@ -318,10 +316,8 @@ with tab_det:
             h2.button("Clear history", on_click=_clear_history)
 
 # --------------------------------------------------------------- attack lab
-with tab_atk:
-    st.markdown("### How much editing does it take to erase the watermark?")
-    st.caption("Apply an edit to a watermarked text and compare the verdicts before and after.")
-
+def page_attack() -> None:
+    theme.page_header("🧪", "Attack lab", "Edit a watermarked text and see how much of the signal survives.", "WatermarkCheck · Workspace")
     gid = st.session_state.get("generation_id", 0)
     default_source = (st.session_state.get("prompt", "") + " " + st.session_state.get("wm_text", "")).strip()
     source_text = st.text_area("Source text", value=default_source, height=130, key=f"robust_input_{gid}",
@@ -385,15 +381,14 @@ with tab_atk:
         st.caption("Taller bars = stronger surviving watermark. For full 5–80% curves use Forensics lab → Robustness sweep.")
 
 # ------------------------------------------------------------- forensics lab
-with tab_for:
-    st.markdown("### Forensics lab")
-    st.caption("Tools that go beyond a yes/no verdict: find which tokens carry the signal, locate it inside a "
-               "mixed document, stress-test it, measure error rates and export verifiable evidence.")
+def page_forensics() -> None:
+    theme.page_header("🔬", "Forensics lab", "Locate the signal in mixed documents, measure error rates and export verifiable evidence.", "WatermarkCheck · Advanced")
     forensics_ui.render(engine)
 
 # ---------------------------------------------------------------- learn tab
-with tab_learn:
-    st.markdown("### How the watermark works")
+def page_learn() -> None:
+    theme.page_header("📖", "Learn", "How the watermark works, key terms and responsible use.", "WatermarkCheck · Advanced")
+    st.markdown("#### How the watermark works")
     theme.cards([
         ("Split the vocabulary", "Before each word, the previous token and a secret key pseudo-randomly mark 25% of "
                                  "all tokens as ‘green’."),
@@ -433,6 +428,66 @@ with tab_learn:
             "- Detection proves a watermark setup, not authorship.\n"
             "- The heatmap uses a private Transformers method, so pin your Transformers version when you ship."
         )
+
+def page_home() -> None:
+    theme.hero(
+        "Mini project",
+        "WatermarkCheck",
+        "Generate text with an invisible statistical watermark, detect it, see exactly "
+        "which words carry it, and test how well it survives editing.",
+        chips=["GPT-2", "Green-list watermark", "z-score detection", "Runs on your machine"],
+    )
+    hist = st.session_state["history"]
+    theme.stat_cards([
+        ("Checks run", len(hist), "this session"),
+        ("Watermark flagged", sum(h["Verdict"] == "Watermark detected" for h in hist), "verdict: detected"),
+        ("Sample pairs", st.session_state.get("generation_id", 0), "generated"),
+        ("Last z-score", hist[-1]["Z-score"] if hist else "–", f"threshold z ≥ {THR:.1f}"),
+    ])
+    st.markdown("#### Where do you want to start?")
+    items = [
+        ("gen", "✨", "Generate", "Create a watermarked and an ordinary text side by side."),
+        ("det", "🔎", "Detect", "Check any text, file or batch for the watermark."),
+        ("atk", "🧪", "Attack lab", "Edit the text and see if the signal survives."),
+        ("for", "🔬", "Forensics lab", "Heatmaps, error rates and signed evidence."),
+    ]
+    theme.cards([(name, text, icon) for _, icon, name, text in items], numbered=False, columns=len(items))
+    for col, (key, _, name, _) in zip(st.columns(len(items)), items):
+        col.page_link(PG[key], label=f"Open {name}")
+    st.markdown("#### See the idea in 10 seconds")
+    theme.token_demo()
+
+
+PG = {
+    "home": st.Page(page_home, title="Home", icon="🏠", default=True),
+    "gen": st.Page(page_generate, title="Generate", icon="✨", url_path="generate"),
+    "det": st.Page(page_detect, title="Detect", icon="🔎", url_path="detect"),
+    "atk": st.Page(page_attack, title="Attack lab", icon="🧪", url_path="attack-lab"),
+    "for": st.Page(page_forensics, title="Forensics lab", icon="🔬", url_path="forensics"),
+    "learn": st.Page(page_learn, title="Learn", icon="📖", url_path="learn"),
+}
+_pages = [PG["home"], PG["gen"], PG["det"], PG["atk"], PG["for"], PG["learn"]]
+try:  # horizontal menu across the top (Streamlit >= 1.46)
+    nav = st.navigation(_pages, position="top")
+except TypeError:  # older Streamlit: fall back to the grouped sidebar menu
+    nav = st.navigation({
+        "Overview": [PG["home"]],
+        "Workspace": [PG["gen"], PG["det"], PG["atk"]],
+        "Advanced": [PG["for"], PG["learn"]],
+    })
+nav.run()
+
+# drawn after the page runs so the counters are always up to date
+with st.sidebar:
+    theme.sidebar_title("🛰️", "Status")
+    hist = st.session_state["history"]
+    theme.status_panel(
+        f"Model ready · {engine.device.upper()}" + (" · custom key" if user_key else ""),
+        [f"z ≥ {THR:.1f}", f"green {GAMMA:.0%}", f"bias +{engine.watermark_config.bias:g}"],
+        [("Checks", len(hist)), ("Flagged", sum(h["Verdict"] == "Watermark detected" for h in hist))],
+    )
+    st.button("↺ Reset session", key="reset_session", on_click=_reset_session,
+              help="Clears history, samples and results.")
 
 st.divider()
 st.caption("Dharshan G Nayak · Bisista Shrestha · Ayush KC · B Shivani")

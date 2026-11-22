@@ -6,6 +6,8 @@ A Streamlit app that generates text with a statistical watermark (GPT-2, green-l
 At each generation step the vocabulary is split pseudo-randomly into a "green" list (25%) and a "red" list, seeded by the previous token and a secret key. Green tokens get a logit bias of +2.0. The detector recounts green tokens and computes a z-score; a high z-score means the text is very unlikely to be unwatermarked.
 
 ## Features
+**Layout**: a dark-glass interface (frosted panels, neon accents) with a sidebar menu of separate pages: Home, Generate, Detect, Attack lab, Forensics lab and Learn. Home shows live session stats and shortcuts.
+
 **Generate**: matched watermarked/ordinary pair, auto-scored, with presets, one-tap example openings, download, and a green-token heatmap.
 **Detect**: verdict card with plain-language evidence level and z-score gauge; paste text or upload `.txt`/`.md`/`.pdf`/`.docx`; live length guidance; section-by-section breakdown that finds which parts of a long document are watermarked; token heatmap; downloadable print-ready HTML report; batch check (`---`-separated or CSV) with CSV export; session history.
 **Your own secret key**: sidebar → Secret key. Use a number or any phrase; text is only detected with the key it was made with.
@@ -16,12 +18,12 @@ At each generation step the vocabulary is split pseudo-randomly into a "green" l
 ## Project layout
 | File | Purpose |
 |---|---|
-| `app.py` | Page layout and tabs |
-| `theme.py` | CSS and HTML components (hero, verdict card, legend) |
+| `app.py` | Pages and sidebar navigation |
+| `theme.py` | Dark-glass CSS and HTML components (hero, stat cards, verdict ring) |
 | `features.py` | UI logic: evidence levels, batch, attack-all, diff (no Streamlit import) |
 | `forensics_ui.py` / `extras.py` | Forensics lab UI and analysis |
 | `watermark_engine.py` / `paraphrase.py` | Model, generation, detection, edits |
-| `.streamlit/config.toml` | Dark teal theme |
+| `.streamlit/config.toml` | Dark neon theme |
 
 ## Run
 ```bash
