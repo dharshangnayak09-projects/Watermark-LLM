@@ -77,6 +77,25 @@ div.st-key-topbar_key button *, div.st-key-topbar_status button[data-testid="stP
 .wc-st .counts i { width:1px; height:1.2rem; background:#e6e9eb; }
 .st-key-reset_session button { min-height:2.1rem; font-size:.85rem; margin-top:.2rem; }
 .st-key-glass_gen_settings { margin-bottom:.8rem; }
+
+/* ---------- phones and narrow windows ---------- */
+@media (max-width: 800px) {
+  .block-container { padding-left:1rem !important; padding-right:1rem !important; padding-top:4.5rem !important; }
+  header[data-testid="stHeader"] { padding-left:.75rem !important; padding-right:.5rem !important; }
+  /* the chips can't sit next to the menu on a small screen: put them in the page flow instead */
+  div.st-key-topbar_key, div.st-key-topbar_status { position:static !important; right:auto !important; top:auto !important;
+    display:inline-block; margin:0 .5rem .6rem 0; }
+  /* the inline 4-column grids become 2 columns (1 on very small phones) */
+  .wc-grid { grid-template-columns:1fr 1fr !important; }
+  .wc-hero .wc-title { font-size:2.3rem !important; }
+  .wc-title { font-size:1.9rem !important; max-width:none !important; }
+  .wc-lead { font-size:1rem !important; }
+  .wc-stats { grid-template-columns:1fr 1fr; }
+  .stTabs [data-baseweb="tab-list"] { overflow-x:auto; }
+}
+@media (max-width: 480px) {
+  .wc-grid { grid-template-columns:1fr !important; }
+}
 </style>""", unsafe_allow_html=True)
 
 PRESETS = {"Quick": (40, 0.7), "Balanced": (60, 0.8), "Detailed": (100, 0.9), "Custom": None}
