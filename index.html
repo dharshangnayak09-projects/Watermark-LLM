@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WatermarkCheck</title>
+<meta name="description" content="Generate GPT-2 text with a green-list watermark, detect it, and see how edits weaken it. Runs in your browser.">
+<meta name="theme-color" content="#edeff1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edeff1;--ink:#1a2230;--mut:#5d6b7a;--line:#d3d8dd;--card:#fff;--ok:#2f9e7a;--warn:#b7791f;--mark:#cfe9d9;--sans:'IBM Plex Sans',system-ui,sans-serif;--serif:'Source Serif 4',Georgia,serif}
+*{box-sizing:border-box}html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:30px;padding:0 48px;height:62px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font-weight:700;font-size:1.25rem;letter-spacing:-.01em;color:var(--ink);text-decoration:none}.logo b{background:var(--mark);font-weight:700}
+nav{display:flex;gap:6px;flex:1}nav a{padding:20px 12px 19px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:2px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--ink)}nav a:hover{color:var(--ink)}
+.keybtn{font:inherit;font-size:.85rem;background:transparent;border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer;color:var(--mut)}.keybtn b{color:var(--ink);font-weight:500}
+.pop{position:absolute;right:48px;top:56px;width:310px;background:var(--card);border:1px solid var(--mut);border-radius:4px;padding:18px;display:none;box-shadow:0 8px 24px #0001}.pop.show{display:block}
+.pop h4{margin:0 0 6px;font-size:1.05rem}.pop p{margin:0 0 12px;font-size:.85rem;color:var(--mut)}
+main{flex:1;padding:44px 48px 60px;max-width:1280px;width:100%;margin:0 auto}
+section{display:none}section.on{display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start}
+h1{font-size:2.9rem;line-height:1.05;letter-spacing:-.03em;margin:0 0 20px;max-width:9em}
+.lead{font-size:1.15rem;color:#34404f;max-width:34em;font-family:var(--serif)}
+label.l{display:block;font-size:.8rem;color:var(--mut);margin:26px 0 6px}
+textarea{width:100%;min-height:280px;border:1px solid var(--line);background:#fff;padding:16px;font:1.05rem/1.6 var(--serif);color:var(--ink);resize:vertical;border-radius:2px}
+textarea::placeholder{color:#9aa4af;font-style:italic}textarea.sm{min-height:100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:22px 24px}
+.verdict{border-left:4px solid var(--line);padding-left:18px;margin-bottom:6px}.verdict h2{margin:0 0 4px;font-size:1.7rem;letter-spacing:-.02em}.verdict p{margin:0;color:#34404f}
+.verdict.ok{border-color:var(--ok)}.verdict.warn{border-color:var(--warn)}
+.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:14px}.stats div{padding:14px 0;border-top:1px solid var(--line)}
+.stats small{display:block;color:var(--mut);font-size:.85rem}.stats b{font-size:1.5rem;font-weight:500}.stats span{font-size:.8rem;color:var(--mut);margin-left:6px}
+.cap{font-size:.85rem;color:var(--mut)}svg{width:100%;display:block}
+.btn{font:inherit;font-weight:500;background:var(--ink);color:#fff;border:0;border-radius:3px;padding:14px 20px;cursor:pointer;width:100%;font-size:1rem}.btn:disabled{opacity:.5;cursor:wait}
+.btn.sm{width:auto;padding:8px 14px;font-size:.85rem;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.rng{margin-bottom:20px}.rng div{display:flex;justify-content:space-between}.rng span{color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--ink)}
+input[type=text]{width:100%;font:inherit;padding:11px;border:2px solid var(--ink);border-radius:3px;margin-bottom:10px}
+.chips{margin-top:12px;font-size:.9rem;color:var(--mut)}.chips a{color:var(--ink);margin-left:12px;border-bottom:1px solid var(--mut);cursor:pointer;display:inline-block;margin-bottom:6px}
+.radios label{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:3px;cursor:pointer}.radios input{accent-color:var(--ok)}
+.radios label.on{background:var(--ink);color:#fff}
+.tok{font:1rem/2 var(--serif);white-space:pre-wrap;margin-top:8px}.tok .g{background:var(--mark)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px}.pair h3{margin:0 0 4px}
+.pair .txt{font-family:var(--serif);font-size:1.05rem;margin:14px 0;white-space:pre-wrap}
+.pill{display:inline-block;font-size:.8rem;padding:2px 9px;border-radius:99px;background:#e2e6ea;margin-left:8px}.pill.ok{background:var(--mark)}
+table{width:100%;border-collapse:collapse;margin-top:10px}td,th{text-align:left;padding:9px 6px;border-top:1px solid var(--line);font-size:.95rem}th{font-weight:500;color:var(--mut);font-size:.8rem}
+.prose{max-width:40em;font:1.15rem/1.7 var(--serif)}.prose h3{font:700 1.2rem var(--sans);margin:34px 0 4px}
+footer{border-top:1px solid var(--line);padding:20px 48px;display:flex;justify-content:space-between;gap:20px;color:var(--mut);font-size:.85rem;flex-wrap:wrap}
+@media(max-width:860px){header{padding:0 18px;gap:10px}main{padding:28px 18px}.cols,.pair{grid-template-columns:1fr;gap:28px}h1{font-size:2.2rem}nav a{padding:20px 7px}.pop{right:18px}}
+</style></head><body>
+<header><a class="logo" href="#detect">Water<b>mark</b>Check</a>
+<nav><a href="#detect">Detect</a><a href="#generate">Generate</a><a href="#stress">Stress test</a><a href="#method">Method</a></nav>
+<button class="keybtn" id="keybtn">Key: <b id="keyname">default</b></button>
+<div class="pop" id="pop"><h4>Secret key</h4><p>Text is only detected with the key it was generated with. Use a number or any phrase.</p>
+<input type="text" id="keyin" placeholder="e.g. 123456 or a passphrase"><button class="btn" id="keyset">Use this key</button></div></header>
+<main>
+<section id="detect"><div class="cols"><div>
+<h1>Check text for the watermark</h1>
+<p class="lead">Paste text to count how many of its tokens fall on the green list. Ordinary writing lands on it about a quarter of the time; text from the watermarked model lands on it far more often.</p>
+<label class="l" for="dtext">Text to check</label>
+<textarea id="dtext" placeholder="Paste a paragraph or more."></textarea>
+<p class="cap" id="dlen"></p>
+<div id="tokmap" class="tok"></div>
+<p><button class="btn sm" data-send="dtext">Send to Stress test</button></p></div>
+<div class="card" id="dcard"></div></div></section>
+
+<section id="generate"><div class="cols" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><div>
+<h1>Write a matched pair</h1>
+<p class="lead">GPT-2 continues your prompt twice with the same settings: once with the watermark nudging it toward green-list tokens, once without. Both are scored so you can compare.</p>
+<label class="l" for="prompt">Prompt</label>
+<textarea id="prompt" class="sm">Ocean pollution harms marine life because</textarea>
+<div class="chips">Openings:<a>Ocean pollution harms marine life because</a><a>Coral reefs are important because</a><a>Renewable energy is useful because</a><a>Getting enough sleep matters because</a></div></div>
+<div class="card">
+<div class="rng"><div>Length<span id="lenv">80 tokens</span></div><input type="range" id="len" min="20" max="200" step="10" value="80"></div>
+<div class="rng"><div>Temperature<span id="tmpv">0.8</span></div><input type="range" id="tmp" min="0.2" max="1.5" step="0.1" value="0.8"></div>
+<div class="rng"><div>Watermark strength<span id="biasv">+2.0 logit</span></div><input type="range" id="bias" min="0.5" max="5" step="0.5" value="2"></div>
+<p class="cap">Higher strength makes the watermark easier to detect and the writing slightly less natural.</p>
+<button class="btn" id="gen">Generate pair</button>
+<p class="cap" id="gstat">GPT-2 runs in your browser. The first run downloads the model (about 130 MB), then it is cached.</p></div></div>
+<div class="pair" id="pair" hidden></div></section>
+
+<section id="stress"><div class="cols"><div>
+<h1>Stress-test the watermark</h1>
+<p class="lead">Edit watermarked text the way someone trying to hide its origin might, then see how much of the signal survives. Every edit is reproducible, so the same settings give the same result.</p>
+<label class="l" for="stext">Original text</label>
+<textarea id="stext" placeholder="Paste watermarked text, or send it here from Generate or Detect."></textarea></div>
+<div><div class="card"><div class="cap">Edit</div><div class="radios" id="edits"></div>
+<div class="rng" id="strw" style="margin-top:14px"><div><b id="strl" style="font-weight:500">Words to delete</b><span id="strv">30%</span></div><input type="range" id="str" min="5" max="90" step="5" value="30"></div>
+<button class="btn" id="runedit">Run edit</button></div>
+<div class="card" id="sres" style="margin-top:20px" hidden></div></div></div></section>
+
+<section id="method"><h1>How the watermark works</h1><div class="prose">
+<p>A language model writes one token at a time, choosing from about 50,000 possibilities at each step. Before every choice, the watermark splits that vocabulary into two groups using a secret key and the token that came just before. A quarter of the vocabulary goes on the green list, the rest on the red list.</p>
+<p>The model is then given a small push toward green tokens. It still writes what it wanted to say, because a sensible green option is usually available, but over a paragraph the share of green tokens climbs well above the 25% that chance would give.</p>
+<h3>Detecting it</h3><p>Detection needs only the key and the tokenizer, never the model. Re-derive each token's green list from the one before it, count the hits, and compare with what chance predicts. The z-score measures how many standard deviations the count sits above chance; at z ≥ 3 the odds of an ordinary text doing this are about 1 in 740.</p>
+<h3>What breaks it</h3><p>Every edit changes tokens and the context that decides the next green list. Deleting, swapping or paraphrasing words pulls the green share back toward 25%. Short texts give weak evidence either way.</p>
+<h3>Limits</h3><p>A result applies to this watermark and key only. It does not identify an author, and it should be one piece of evidence, never proof against a person.</p></div></section>
+</main>
+<footer><span>Runs entirely in your browser. Text you check is never uploaded.</span><span>Green-list watermarking after Kirchenbauer et al. (2023), with GPT-2.</span></footer>
+
+<script type="module">
+import {AutoTokenizer,AutoModelForCausalLM,LogitsProcessor,LogitsProcessorList} from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],GAMMA=.25,TH=3;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let KEY=15485863,tok,model;
+// ---- key + hashing
+const fnv=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const keyOf=s=>/^\d{1,9}$/.test(s)&&+s>0?+s:fnv(s)%999999999+1;
+const green=(p,t)=>{let h=Math.imul(KEY^0x9e3779b9,0x85ebca6b)^Math.imul(p+1,0xc2b2ae35)^Math.imul(t+7,0x27d4eb2f);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;h=Math.imul(h,0x297a2d39);h^=h>>>15;return((h>>>0)&3)===0};
+$('#keybtn').onclick=()=>$('#pop').classList.toggle('show');
+$('#keyset').onclick=()=>{const v=$('#keyin').value.trim();KEY=v?keyOf(v):15485863;$('#keyname').textContent=v?(v.length>10?v.slice(0,10)+'…':v):'default';$('#pop').classList.remove('show');detect();};
+// ---- routing
+const route=()=>{const h=(location.hash||'#detect').slice(1);$$('section').forEach(s=>s.classList.toggle('on',s.id===h));$$('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+h));window.scrollTo(0,0)};
+addEventListener('hashchange',route);route();
+// ---- stats
+const erfc=x=>{const z=Math.abs(x),t=1/(1+.5*z),r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));return x>=0?r:2-r};
+const score=ids=>{ids=ids.slice(0,1024);const m=[];let g=0;for(let i=1;i<ids.length;i++){const k=green(ids[i-1],ids[i]);m.push(k);g+=k}
+ const n=m.length,z=n?(g-GAMMA*n)/Math.sqrt(n*GAMMA*(1-GAMMA)):0,p=.5*erfc(z/Math.SQRT2);return{n,g,z,p,m,share:n?g/n:0,det:n>=20&&z>=TH}};
+const level=r=>{if(r.n<20)return['Too short to judge','warn',`Only ${r.n} tokens could be scored. Add more text for a reliable verdict.`];
+ if(r.z>=6)return['Very strong signal','ok','The green-token pattern is far beyond what chance produces. This text almost certainly came from the watermarked model.'];
+ if(r.z>=4)return['Strong signal','ok','Many more green tokens than chance would give. This text very likely carries this watermark.'];
+ if(r.z>=TH)return['Watermark detected','ok','Above the detection threshold, but not by a wide margin. Likely, not certain.'];
+ if(r.z>=2)return['Inconclusive','warn','A small excess of green tokens, below the threshold. Could be a weakened watermark or chance.'];
+ return['No watermark signal','','The green share is close to chance level. No sign of this watermark.']};
+const fmtP=p=>p===0||p<1e-300?'< 1e-300':p<.001?p.toExponential(1):p.toFixed(3);
+const curve=z=>{const X=x=>10+(x+4)/14*420,Y=y=>110-y*260;let d='M'+X(-4)+','+Y(0);for(let x=-4;x<=10;x+=.1)d+=`L${X(x)},${Y(Math.exp(-x*x/2)/2.5066)}`;d+=`L${X(10)},${Y(0)}Z`;
+ let s=`<svg viewBox="0 0 450 140"><path d="${d}" fill="#dde1e5"/><line x1="10" x2="440" y1="110" y2="110" stroke="#6b7785"/>`;
+ for(let x=-4;x<=10;x+=2)s+=`<text x="${X(x)}" y="128" font-size="9" text-anchor="middle" fill="#5d6b7a">${x}</text>`;
+ s+=`<line x1="${X(TH)}" x2="${X(TH)}" y1="14" y2="110" stroke="#2f9e7a" stroke-dasharray="3 3"/><text x="${X(TH)+4}" y="22" font-size="9" fill="#5d6b7a">threshold</text><text x="${X(0)}" y="22" font-size="9" text-anchor="middle" fill="#5d6b7a">ordinary text</text>`;
+ if(z!=null){const c=Math.max(-4,Math.min(10,z));s+=`<line x1="${X(c)}" x2="${X(c)}" y1="30" y2="110" stroke="#1a2230" stroke-width="2"/><circle cx="${X(c)}" cy="30" r="4" fill="#1a2230"/>`}
+ return s+'</svg>'};
+const card=r=>{const[l,k,m]=r?level(r):['Waiting for text','','The verdict, score and token map update as you type.'];
+ return`<div class="verdict ${k}"><h2>${l}</h2><p>${m}</p></div>${curve(r&&r.n?r.z:null)}<p class="cap">Where this text falls against the scores ordinary, unwatermarked text produces.</p>
+ <div class="stats"><div><small>z-score</small><b>${r?r.z.toFixed(2):'–'}</b></div><div><small>p-value</small><b>${r?fmtP(r.p):'–'}</b></div>
+ <div><small>Green tokens</small><b>${r?r.g+' / '+r.n:'–'}</b></div><div><small>Green share</small><b>${r?(r.share*100).toFixed(0)+'%':'–'}</b><span>vs 25% by chance</span></div></div>`};
+// ---- detect
+let dt;const enc=t=>tok.encode(t);
+const detect=()=>{if(!tok)return;const t=$('#dtext').value;if(!t.trim()){$('#dcard').innerHTML=card();$('#tokmap').innerHTML='';$('#dlen').textContent='';return}
+ const ids=enc(t),r=score(ids);$('#dcard').innerHTML=card(r);const w=t.trim().split(/\s+/).length;
+ $('#dlen').textContent=w<40?`${w} words. Aim for 40 or more for a stronger result.`:`${w} words.`;
+ $('#tokmap').innerHTML='<span class="cap">Green tokens are highlighted.</span><br>'+ids.slice(0,1024).map((id,i)=>{const s=esc(tok.decode([id]));return i&&r.m[i-1]?`<span class="g">${s}</span>`:s}).join('')};
+$('#dtext').oninput=()=>{clearTimeout(dt);dt=setTimeout(detect,250)};
+$('#dcard').innerHTML=card();
+// ---- generate
+const bind=(i,o,f)=>$(i).oninput=()=>$(o).textContent=f($(i).value);
+bind('#len','#lenv',v=>v+' tokens');bind('#tmp','#tmpv',v=>v);bind('#bias','#biasv',v=>'+'+(+v).toFixed(1)+' logit');
+$$('.chips a').forEach(a=>a.onclick=()=>$('#prompt').value=a.textContent);
+class WM extends LogitsProcessor{constructor(b){super();this.b=b}_call(ids,logits){for(let i=0;i<ids.length;i++){const p=Number(ids[i].at(-1)),d=logits[i].data;for(let t=0;t<d.length;t++)if(green(p,t))d[t]+=this.b}return logits}}
+const load=async()=>{if(model)return;model=await AutoModelForCausalLM.from_pretrained('Xenova/gpt2',{dtype:'q8',progress_callback:p=>{if(p.status==='progress')$('#gstat').textContent=`Downloading model… ${Math.round(p.progress)}%`}})};
+const run=async(prompt,wm)=>{const inp=await tok(prompt),n=inp.input_ids.dims[1],lp=new LogitsProcessorList();if(wm)lp.push(new WM(+$('#bias').value));
+ const out=await model.generate({...inp,max_new_tokens:+$('#len').value,do_sample:true,temperature:+$('#tmp').value,top_k:50,top_p:.9,repetition_penalty:1.15,logits_processor:lp});
+ return tok.decode(out.tolist()[0].slice(n).map(Number),{skip_special_tokens:true}).trim()};
+const pairCard=(h,t,id)=>{const r=score(enc(t)),[l,k]=level(r);return`<div class="card"><h3>${h}<span class="pill ${k}">${l}</span></h3><div class="cap">z ${r.z.toFixed(2)} · ${r.g}/${r.n} green (${(r.share*100).toFixed(0)}%)</div><div class="txt">${esc(t)}</div><button class="btn sm" data-go="detect" data-t="${id}">Check in Detect</button> <button class="btn sm" data-go="stress" data-t="${id}">Stress test</button></div>`};
+let pairs={};
+$('#gen').onclick=async()=>{const p=$('#prompt').value.trim();if(!p)return;const b=$('#gen');b.disabled=true;
+ try{$('#gstat').textContent='Loading GPT-2…';await load();$('#gstat').textContent='Writing the watermarked text…';pairs.w=await run(p,true);
+  $('#gstat').textContent='Writing the ordinary text…';pairs.o=await run(p,false);
+  $('#pair').hidden=false;$('#pair').innerHTML=pairCard('Watermarked',pairs.w,'w')+pairCard('Ordinary',pairs.o,'o');$('#gstat').textContent='Done. The model is now cached for next time.'}
+ catch(e){$('#gstat').textContent='Something went wrong: '+e.message}b.disabled=false};
+document.addEventListener('click',e=>{const s=e.target.closest('[data-send]'),g=e.target.closest('[data-go]');
+ if(s){$('#stext').value=$('#'+s.dataset.send).value;location.hash='stress'}
+ if(g){const t=pairs[g.dataset.t];if(g.dataset.go==='detect'){$('#dtext').value=t;detect()}else $('#stext').value=t;location.hash=g.dataset.go}});
+// ---- stress test
+const EDITS=[['Random word deletion','Words to delete'],['Truncate from the end','Words to cut'],['Insert extra words','Words to insert'],['Synonym replacement','Words to replace'],['Reorder sentences'],['Lowercase and remove punctuation']];
+let edit=EDITS[0][0];
+$('#edits').innerHTML=EDITS.map(([n],i)=>`<label class="${i?'':'on'}"><input type="radio" name="e" value="${n}" ${i?'':'checked'}>${n}</label>`).join('');
+$('#edits').onchange=e=>{edit=e.target.value;$$('#edits label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));const x=EDITS.find(a=>a[0]===edit)[1];$('#strw').hidden=!x;if(x)$('#strl').textContent=x};
+$('#str').oninput=()=>$('#strv').textContent=$('#str').value+'%';
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const SYN={important:'crucial',harms:'damages',harm:'damage',life:'existence',marine:'oceanic',ocean:'sea',pollution:'contamination',useful:'helpful',energy:'power',large:'big',small:'little',good:'fine',bad:'poor',many:'numerous',show:'display',shows:'displays',help:'assist',helps:'assists',make:'create',makes:'creates',people:'persons',world:'globe',change:'alter',water:'fluid',increase:'raise',reduce:'lower',problem:'issue',reason:'cause',species:'kinds',environment:'habitat',protect:'defend',effect:'impact',effects:'impacts',system:'structure',development:'growth',natural:'organic',human:'person',climate:'weather',because:'since',matters:'counts',enough:'sufficient',sleep:'rest',reefs:'ridges',health:'wellbeing',often:'frequently',also:'likewise',however:'still'};
+const applyEdit=(t,type,pc)=>{const R=rng(7),w=t.trim().split(/\s+/),f=pc/100;
+ if(type===EDITS[0][0]){const c=Math.min(w.length-1,Math.round(w.length*f)),idx=[...w.keys()],rm=new Set;while(rm.size<c)rm.add(idx.splice(Math.floor(R()*idx.length),1)[0]);return w.filter((_,i)=>!rm.has(i)).join(' ')}
+ if(type===EDITS[1][0])return w.slice(0,Math.max(1,Math.round(w.length*(1-f)))).join(' ');
+ if(type===EDITS[2][0]){const F=['however','also','for example','in addition'];for(let i=0;i<Math.max(1,Math.round(w.length*f));i++)w.splice(Math.floor(R()*(w.length+1)),0,F[Math.floor(R()*4)]);return w.join(' ')}
+ if(type===EDITS[3][0]){const c=w.map((x,i)=>SYN[x.toLowerCase().replace(/\W/g,'')]?i:-1).filter(i=>i>=0),n=Math.min(c.length,Math.max(1,Math.round(w.length*f)));
+  for(let k=0;k<n;k++){const i=c.splice(Math.floor(R()*c.length),1)[0],m=w[i].match(/^(\W*)(.*?)(\W*)$/),s=SYN[m[2].toLowerCase()];w[i]=m[1]+(m[2][0]===m[2][0].toUpperCase()?s[0].toUpperCase()+s.slice(1):s)+m[3]}return w.join(' ')}
+ if(type===EDITS[4][0]){const s=t.trim().match(/[^.!?]+[.!?]*\s*/g)||[t];for(let i=s.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[s[i],s[j]]=[s[j],s[i]]}return s.map(x=>x.trim()).join(' ')}
+ return t.toLowerCase().replace(/[^\w\s]/g,'')};
+$('#runedit').onclick=()=>{const t=$('#stext').value;if(!t.trim()||!tok)return;const a=score(enc(t)),ed=applyEdit(t,edit,+$('#str').value),b=score(enc(ed)),kept=a.z>0?Math.max(0,Math.min(b.z/a.z,1)):null;
+ const row=(n,r)=>`<tr><td>${n}</td><td>${r.z.toFixed(2)}</td><td>${(r.share*100).toFixed(0)}%</td><td>${level(r)[0]}</td></tr>`;
+ const s=$('#sres');s.hidden=false;s.innerHTML=`<div class="verdict ${b.det?'ok':'warn'}"><h2>${kept==null?'–':Math.round(kept*100)+'% of the signal kept'}</h2><p>${b.det?'The watermark is still detected after this edit.':'The edit pushed the text below the detection threshold.'}</p></div>
+ <table><tr><th></th><th>z</th><th>Green</th><th>Verdict</th></tr>${row('Before',a)}${row('After',b)}</table><label class="l">Edited text</label><div class="tok">${esc(ed)}</div>
+ <p><button class="btn sm" id="runall">Run every edit</button></p><div id="all"></div>`;
+ $('#runall').onclick=()=>{$('#all').innerHTML='<table><tr><th>Edit</th><th>z</th><th>Kept</th></tr>'+EDITS.map(([n])=>{const r=score(enc(applyEdit(t,n,30)));return`<tr><td>${n}</td><td>${r.z.toFixed(2)}</td><td>${a.z>0?Math.round(Math.max(0,Math.min(r.z/a.z,1))*100)+'%':'–'}</td></tr>`}).join('')+'</table>'}};
+tok=await AutoTokenizer.from_pretrained('Xenova/gpt2');detect();
+</script></body></html>

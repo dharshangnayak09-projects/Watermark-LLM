@@ -16,9 +16,68 @@ st.set_page_config(
     page_title="WatermarkCheck",
     page_icon="💧",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 theme.inject()
+# Button colours (kept here too so they always win, whichever theme.py version is running)
+st.markdown("""<style>
+/* ---------- buttons (kept here so they always win, whichever theme.py is running) ---------- */
+button[data-testid^="stBaseButton-primary"], .stButton button[kind="primary"] {
+  background:#cfe9d6 !important; color:#1b2433 !important; border:1.5px solid #1b2433 !important; box-shadow:none !important; }
+button[data-testid^="stBaseButton-primary"]:hover, button[data-testid^="stBaseButton-primary"]:focus,
+button[data-testid^="stBaseButton-primary"]:active, .stButton button[kind="primary"]:hover {
+  background:#b7dcc3 !important; color:#1b2433 !important; border-color:#1b2433 !important; }
+button[data-testid^="stBaseButton-primary"] *, .stButton button[kind="primary"] * { color:#1b2433 !important; }
+button[data-testid^="stBaseButton-secondary"], .stButton button[kind="secondary"] {
+  background:#ffffff !important; color:#1b2433 !important; border:1.5px solid #1b2433 !important; }
+button[data-testid^="stBaseButton-secondary"]:hover, button[data-testid^="stBaseButton-secondary"]:focus,
+button[data-testid^="stBaseButton-secondary"]:active, .stButton button[kind="secondary"]:hover {
+  background:#dfe9e2 !important; color:#1b2433 !important; border-color:#1b2433 !important; }
+button[data-testid^="stBaseButton-secondary"] *, .stButton button[kind="secondary"] * { color:#1b2433 !important; }
+button[data-testid^="stBaseButton"]:disabled { background:#eef0f1 !important; border-color:#d9dde1 !important; opacity:.6; }
+button[data-testid^="stBaseButton"]:disabled * { color:#5b6678 !important; }
+
+/* ---------- no sidebar: remove it and the space it used to reserve ---------- */
+section[data-testid="stSidebar"], [data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"],
+[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"] {
+  display:none !important; width:0 !important; min-width:0 !important; }
+[data-testid="stMain"], section.main { margin-left:0 !important; padding-left:0 !important; width:100% !important; }
+
+/* ---------- one centred column; the top bar lines up with it ---------- */
+.block-container { max-width:1150px !important; margin-left:auto !important; margin-right:auto !important;
+  padding-left:2rem !important; padding-right:2rem !important; }
+header[data-testid="stHeader"] { background:#eef0f1 !important;
+  padding-left:max(1rem, calc((100vw - 1150px) / 2 + 1rem)) !important; padding-right:1rem !important; }
+header[data-testid="stHeader"] > div:first-child { margin-left:0 !important; padding-left:0 !important; gap:.5rem !important; }
+/* one full-width line under the logo and the menu, like the website */
+.stApp::before { content:""; position:fixed; top:3.75rem; left:0; right:0; height:1px; background:#d9dde1; z-index:1000004; pointer-events:none; }
+
+/* ---------- top-right chips: Key and Status ---------- */
+div.st-key-topbar_key, div.st-key-topbar_status { position:fixed !important; top:.55rem; z-index:1000002; width:auto !important; }
+div.st-key-topbar_key { right:8rem; }
+div.st-key-topbar_status { right:16.5rem; }
+div.st-key-topbar_key button, div.st-key-topbar_status button[data-testid="stPopoverButton"] {
+  min-height:2.2rem; padding:.2rem .85rem; font-size:.85rem; font-weight:400;
+  background:#f6f7f8 !important; border:1px solid #d9dde1 !important; border-radius:6px; box-shadow:none !important; }
+div.st-key-topbar_key button { min-width:7.5rem; }
+div.st-key-topbar_key button:hover, div.st-key-topbar_status button:hover { background:#e6e9eb !important; border-color:#1b2433 !important; }
+div.st-key-topbar_key button *, div.st-key-topbar_status button[data-testid="stPopoverButton"] * { color:#1b2433 !important; }
+
+/* ---------- status card (inside the Status chip) ---------- */
+.wc-st { background:#fff; border:1px solid #d9dde1; border-radius:8px; padding:.65rem .85rem; }
+.wc-st .top { display:flex; align-items:center; gap:.45rem; font-size:.9rem; color:#1b2433; }
+.wc-st .dot { width:.5rem; height:.5rem; border-radius:50%; background:#2f8f7b; box-shadow:0 0 0 3px #cfe9d6; }
+.wc-st .dev { margin-left:auto; font-size:.68rem; font-weight:600; letter-spacing:.08em; color:#5b6678; background:#eef0f1; border-radius:4px; padding:.1rem .4rem; }
+.wc-st .meta { margin:.3rem 0 .55rem 0; font-size:.76rem; color:#5b6678; }
+.wc-st .counts { display:flex; align-items:center; border-top:1px solid #e6e9eb; padding-top:.5rem; }
+.wc-st .counts > div { flex:1; display:flex; align-items:baseline; gap:.4rem; justify-content:center; }
+.wc-st .counts b { font-size:1.15rem; font-weight:600; color:#1b2433; }
+.wc-st .counts span { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#5b6678; }
+.wc-st .counts i { width:1px; height:1.2rem; background:#e6e9eb; }
+.st-key-reset_session button { min-height:2.1rem; font-size:.85rem; margin-top:.2rem; }
+.st-key-glass_gen_settings { margin-bottom:.8rem; }
+</style>""", unsafe_allow_html=True)
 
 PRESETS = {"Quick": (40, 0.7), "Balanced": (60, 0.8), "Detailed": (100, 0.9), "Custom": None}
 PRESET_NOTES = ["40 tokens · short and focused", "60 tokens · the default", "100 tokens · longer, more varied",
@@ -28,7 +87,7 @@ st.session_state.setdefault("history", [])
 st.session_state.setdefault("prompt_input", next(iter(features.EXAMPLES.values())))
 
 
-for _k in ("prompt_input", "detect_input", "batch_raw", "edit_percent",
+for _k in ("prompt_input", "detect_input", "batch_raw", "edit_percent", "gen_preset", "gen_tokens", "gen_temp",
            f"robust_input_{st.session_state.get('generation_id', 0)}"):
     if _k in st.session_state:  # widgets on other steps would otherwise lose their value
         st.session_state[_k] = st.session_state[_k]
@@ -88,26 +147,15 @@ def _asset(name: str) -> str | None:
 _logo, _icon = _asset("logo.svg"), _asset("icon.svg")
 if _logo:
     try:  # brand at the very top of the sidebar (icon only when the sidebar is collapsed)
-        st.logo(_logo, size="large", icon_image=_icon or _logo)
+        st.logo(_logo, size="large", icon_image=_logo)  # full wordmark everywhere (no sidebar, so the small icon is not used)
     except Exception:  # older Streamlit: the app works without a logo
         pass
 
-with st.sidebar:
-    theme.sidebar_title("⚙️", "Generation")
-    with st.container(border=True, key="glass_side_gen"):
-        preset = st.radio(
-            "Preset", list(PRESETS), index=1, captions=PRESET_NOTES, label_visibility="collapsed",
-            help="Controls how long and how varied the generated text is. It does not affect detection.",
-        )
-        if preset == "Custom":
-            max_tokens = st.slider("Length (tokens)", 30, 100, 60, 10)
-            temperature = st.slider("Variation", 0.2, 1.2, 0.8, 0.1,
-                                    help="Higher = more creative and less predictable.")
-        else:
-            max_tokens, temperature = PRESETS[preset]
-    theme.sidebar_title("🔑", "Security")
-    with st.expander("Secret key (optional)"):
-        key_raw = st.text_input("Your own watermark key", type="password",
+# (no sidebar: generation presets are on the Generate page, status and reset are in the top-right chip)
+# top bar: the secret key chip sits at the top right (positioned by the CSS above)
+with st.container(key="topbar_key"):
+    with st.popover("Key: " + ("custom" if st.session_state.get("wm_key_raw") else "demo")):
+        key_raw = st.text_input("Your own watermark key", type="password", key="wm_key_raw",
                                 help="A number or any phrase. Text is only detected with the key it was generated with.")
         st.caption("Leave empty to use the demo key. Change it before generating: older samples will no longer match.")
 user_key = features.key_from_text(key_raw)
@@ -126,7 +174,20 @@ GAMMA = float(engine.watermark_config.greenlist_ratio)
 
 # ----------------------------------------------------------------- generate
 def page_generate() -> None:
-    theme.page_header("✨", "Generate a matched pair", "The same opening written twice: once with the watermark, once without. Both are scored automatically.", "WatermarkCheck · Workspace")
+    theme.page_header("✨", "Generate a matched pair", "The same opening written twice: once with the watermark, once without. Both are scored automatically.", "")
+    with st.container(border=True, key="glass_gen_settings"):
+        preset = st.radio(
+            "Preset", list(PRESETS), index=1, horizontal=True, key="gen_preset",
+            help="Controls how long and how varied the generated text is. It does not affect detection.",
+        )
+        if preset == "Custom":
+            c1, c2 = st.columns(2)
+            max_tokens = c1.slider("Length (tokens)", 30, 100, 60, 10, key="gen_tokens")
+            temperature = c2.slider("Variation", 0.2, 1.2, 0.8, 0.1, key="gen_temp",
+                                    help="Higher = more creative and less predictable.")
+        else:
+            max_tokens, temperature = PRESETS[preset]
+            st.caption(PRESET_NOTES[list(PRESETS).index(preset)])
     st.text_area(
         "Start of the text", key="prompt_input", height=90,
         help="A sentence opening works better than an instruction, e.g. ‘Coral reefs are important because’.",
@@ -194,7 +255,7 @@ def page_generate() -> None:
 
 # ------------------------------------------------------------------- detect
 def page_detect() -> None:
-    theme.page_header("🔎", "Detect a watermark", "Paste, upload or batch-check text and see the evidence behind the verdict.", "WatermarkCheck · Workspace")
+    theme.page_header("🔎", "Detect a watermark", "Paste, upload or batch-check text and see the evidence behind the verdict.", "")
     sub_one, sub_batch, sub_hist = st.tabs(["Single text", "Batch check", "History"])
 
     with sub_one:
@@ -317,7 +378,7 @@ def page_detect() -> None:
 
 # --------------------------------------------------------------- attack lab
 def page_attack() -> None:
-    theme.page_header("🧪", "Attack lab", "Edit a watermarked text and see how much of the signal survives.", "WatermarkCheck · Workspace")
+    theme.page_header("🧪", "Attack lab", "Edit a watermarked text and see how much of the signal survives.", "")
     gid = st.session_state.get("generation_id", 0)
     default_source = (st.session_state.get("prompt", "") + " " + st.session_state.get("wm_text", "")).strip()
     source_text = st.text_area("Source text", value=default_source, height=130, key=f"robust_input_{gid}",
@@ -382,12 +443,12 @@ def page_attack() -> None:
 
 # ------------------------------------------------------------- forensics lab
 def page_forensics() -> None:
-    theme.page_header("🔬", "Forensics lab", "Locate the signal in mixed documents, measure error rates and export verifiable evidence.", "WatermarkCheck · Advanced")
+    theme.page_header("🔬", "Forensics lab", "Locate the signal in mixed documents, measure error rates and export verifiable evidence.", "")
     forensics_ui.render(engine)
 
 # ---------------------------------------------------------------- learn tab
 def page_learn() -> None:
-    theme.page_header("📖", "Learn", "How the watermark works, key terms and responsible use.", "WatermarkCheck · Advanced")
+    theme.page_header("📖", "Learn", "How the watermark works, key terms and responsible use.", "")
     st.markdown("#### How the watermark works")
     theme.cards([
         ("Split the vocabulary", "Before each word, the previous token and a secret key pseudo-randomly mark 25% of "
@@ -429,6 +490,69 @@ def page_learn() -> None:
             "- The heatmap uses a private Transformers method, so pin your Transformers version when you ship."
         )
 
+def page_method() -> None:
+    theme.page_header("📐", "Method", "How the watermark is written, how it is detected, and what it cannot tell you.", "")
+
+    st.markdown("#### How the watermark works")
+    st.markdown(
+        "A language model writes one token at a time, choosing from about 50,000 possibilities at each step. "
+        "Before every choice, the watermark splits that vocabulary into two groups using a secret key and the "
+        "token that came just before. A quarter of the vocabulary goes on the green list, the rest on the red list."
+    )
+    st.markdown(
+        "The model is then given a small push toward green tokens. It still writes what it wanted to say, because "
+        "a sensible green option is usually available, but over a paragraph the share of green tokens climbs well "
+        "above the 25% that chance would give."
+    )
+
+    st.markdown("#### Detecting it")
+    st.markdown(
+        "Detection needs only the key and the tokenizer, never the model. Retokenize the text, recompute each "
+        "token’s green list from the token before it, and count. If n tokens were scored and g were green, the "
+        "z-score is"
+    )
+    st.latex(r"z = \frac{g - \gamma n}{\sqrt{n\,\gamma\,(1-\gamma)}}")
+    st.markdown(
+        "where γ is the green fraction. Unwatermarked text scores near zero. A score of 3 or more happens by "
+        "chance about once in 740 texts, so that is where this tool reports a watermark. Watermarked paragraphs "
+        "of 80 tokens typically score between 5 and 10."
+    )
+
+    st.markdown("#### Settings in this build")
+    st.markdown(
+        "| Setting | Value |\n|---|---|\n"
+        "| Model | GPT-2 (124M), running on your machine |\n"
+        "| Green fraction γ | 0.25 |\n"
+        "| Default strength | +2.0 added to green-token logits |\n"
+        "| Context | One previous token (“left-hash” seeding) |\n"
+        "| Detection threshold | z ≥ 3 |\n"
+        "| Sampling | temperature 0.8, top-k 50, top-p 0.9, repetition penalty 1.15, no repeated 3-grams |"
+    )
+
+    st.markdown("#### What it cannot tell you")
+    st.markdown(
+        "- It detects this watermark, made with this key. It does not tell you whether text was written by AI "
+        "in general, or by whom.\n"
+        "- Short texts give weak evidence either way. Below about 25 words, treat any result as a hint.\n"
+        "- Heavy paraphrasing, translation, or rewriting by another model can remove the signal. The stress test "
+        "shows how much each kind of edit costs.\n"
+        "- A watermark should never be the only evidence in a decision that affects a person."
+    )
+
+    st.markdown("#### Privacy")
+    st.markdown(
+        "Everything runs on your machine. Text you paste is scored locally and is not sent anywhere. The only "
+        "network request is the one-time download of GPT-2 the first time the model loads."
+    )
+
+    st.markdown("#### Credits")
+    st.markdown(
+        "Built by Dharshan G Nayak, Bisista Shrestha, Ayush KC and B Shivani. The method follows Kirchenbauer "
+        "et al., [A Watermark for Large Language Models](https://arxiv.org/abs/2301.10226) (ICML 2023). Source on "
+        "[GitHub](https://github.com/dharshangnayak09-projects/Watermark-LLM)."
+    )
+
+
 def page_home() -> None:
     theme.hero(
         "Mini project",
@@ -459,35 +583,31 @@ def page_home() -> None:
 
 
 PG = {
-    "home": st.Page(page_home, title="Home", icon="🏠", default=True),
-    "gen": st.Page(page_generate, title="Generate", icon="✨", url_path="generate"),
-    "det": st.Page(page_detect, title="Detect", icon="🔎", url_path="detect"),
-    "atk": st.Page(page_attack, title="Attack lab", icon="🧪", url_path="attack-lab"),
-    "for": st.Page(page_forensics, title="Forensics lab", icon="🔬", url_path="forensics"),
-    "learn": st.Page(page_learn, title="Learn", icon="📖", url_path="learn"),
+    "home": st.Page(page_home, title="Home", default=True),
+    "gen": st.Page(page_generate, title="Generate", url_path="generate"),
+    "det": st.Page(page_detect, title="Detect", url_path="detect"),
+    "atk": st.Page(page_attack, title="Attack lab", url_path="attack-lab"),
+    "for": st.Page(page_forensics, title="Forensics lab", url_path="forensics"),
+    "learn": st.Page(page_learn, title="Learn", url_path="learn"),
+    "method": st.Page(page_method, title="Method", url_path="method"),
 }
-_pages = [PG["home"], PG["gen"], PG["det"], PG["atk"], PG["for"], PG["learn"]]
-try:  # horizontal menu across the top (Streamlit >= 1.46)
-    nav = st.navigation(_pages, position="top")
-except TypeError:  # older Streamlit: fall back to the grouped sidebar menu
-    nav = st.navigation({
-        "Overview": [PG["home"]],
-        "Workspace": [PG["gen"], PG["det"], PG["atk"]],
-        "Advanced": [PG["for"], PG["learn"]],
-    })
+_pages = [PG["home"], PG["gen"], PG["det"], PG["atk"], PG["for"], PG["learn"], PG["method"]]
+nav = st.navigation(_pages, position="top")  # needs Streamlit >= 1.46 (see requirements.txt)
 nav.run()
 
-# drawn after the page runs so the counters are always up to date
-with st.sidebar:
-    theme.sidebar_title("🛰️", "Status")
-    hist = st.session_state["history"]
-    theme.status_panel(
-        f"Model ready · {engine.device.upper()}" + (" · custom key" if user_key else ""),
-        [f"z ≥ {THR:.1f}", f"green {GAMMA:.0%}", f"bias +{engine.watermark_config.bias:g}"],
-        [("Checks", len(hist)), ("Flagged", sum(h["Verdict"] == "Watermark detected" for h in hist))],
-    )
-    st.button("↺ Reset session", key="reset_session", on_click=_reset_session,
-              help="Clears history, samples and results.")
+# status chip (top right): drawn after the page runs so the counters are always up to date
+with st.container(key="topbar_status"):
+    with st.popover("● Model ready"):
+        hist = st.session_state["history"]
+        flagged = sum(h["Verdict"] == "Watermark detected" for h in hist)
+        st.markdown(
+            f'''<div class="wc-st"><div class="top"><span class="dot"></span><b>Model ready</b>
+            <span class="dev">{engine.device.upper()}</span></div>
+            <div class="meta">z ≥ {THR:.1f} · green {GAMMA:.0%} · bias +{engine.watermark_config.bias:g}{" · custom key" if user_key else ""}</div>
+            <div class="counts"><div><b>{len(hist)}</b><span>Checks</span></div><i></i><div><b>{flagged}</b><span>Flagged</span></div></div></div>'''.replace("\n", ""),
+            unsafe_allow_html=True,
+        )
+        st.button("↺ Reset usage", key="reset_session", on_click=_reset_session, use_container_width=True,
+                  help="Clears history, samples and results.")
 
 st.divider()
-st.caption("Dharshan G Nayak · Bisista Shrestha · Ayush KC · B Shivani")
