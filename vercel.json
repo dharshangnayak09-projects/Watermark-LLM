@@ -1,6 +1,5 @@
 {
-  "cleanUrls": true,
-  "builds": [
-    { "src": "index.html", "use": "@vercel/static" }
+  "redirects": [
+    { "source": "/", "destination": "https://watermarkcheck.streamlit.app", "permanent": false }
   ]
 }
